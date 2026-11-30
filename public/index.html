@@ -190,11 +190,6 @@
 
   .eq-row { display: flex; align-items: center; gap: 8px; padding: 8px 4px; border-bottom: 1px solid var(--cell-border); }
   .eq-row .pos { width: 26px; font-family: var(--font-num); color: var(--ink-soft); text-align: center; }
-  .dep { display: inline-flex; gap: 2px; vertical-align: middle; margin-right: .35em; flex: none; }
-  .dep img { width: 1.25em; height: 1.25em; object-fit: contain; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
-  .dep i { font-style: normal; width: 1.25em; height: 1.25em; display: inline-grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.12); font-size: .85em; line-height: 1; text-shadow: none; }
-  .dep-j { font-size: 30px; margin-right: 10px; }
-  .dep-j img, .dep-j i { box-shadow: 0 2px 6px rgba(0,0,0,.25); }
   .eq-row .nom { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .eq-row .pts { font-family: var(--font-num); color: var(--amber); font-variant-numeric: tabular-nums; min-width: 60px; text-align: right; }
 
@@ -253,6 +248,10 @@
   .p-main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
   .p-felt { flex: 1; min-height: 0; background: var(--panel-felt); border-radius: 2.4vh; box-shadow: 0 2vh 5vh -2vh var(--shadow), inset 0 0 0 1px var(--panel-felt-line); color: var(--parchment-text); padding: 3.4vh 3vw; display: flex; flex-direction: column; gap: 3vh; position: relative; overflow: hidden; }
   .p-q-head { display: flex; gap: 3vw; align-items: flex-start; }
+  .p-logo-dep { height: 13vh; width: 13vh; object-fit: contain; flex: none; border-radius: 50%; background: #fff; padding: .6vh; box-shadow: 0 .6vh 2vh rgba(0,0,0,.3); align-self: center; }
+  .p-felt.con-media .p-logo-dep { height: 9vh; width: 9vh; }
+  .j-logo-dep + .j-pill { margin-right: auto; }
+  .j-logo-dep { width: 44px; height: 44px; object-fit: contain; border-radius: 50%; background: #fff; padding: 2px; box-shadow: 0 2px 6px rgba(0,0,0,.25); flex: none; }
   .p-question { flex: 1; font-family: var(--font-display); font-weight: 600; font-size: 5.6vh; line-height: 1.12; margin: 0; }
   .p-timer { flex: none; width: 16vh; background: var(--panel-felt-dark); border: .35vh solid var(--gold); border-radius: 2vh; text-align: center; padding: 1.4vh 1vh; box-shadow: inset 0 .3vh 1.2vh rgba(0,0,0,.35); }
   .p-timer .ball-label { font-size: 1.3vh; }
@@ -888,32 +887,14 @@
     { id: 'gris', nombre: 'Gris', color: '#6B7480' },
     { id: 'blanco', nombre: 'Blanco', color: '#FFFFFF' }
   ];
-  // ---- Logo del deporte de cada jugador (sale de sus actividades/contrato del Excel de invitados) ----
-  var DEPORTES = [
-    ['basquet', /basquet/, 'club-logo-basquet.png'], ['futbol', /futbol/, 'club-logo-futbol.png'], ['handball', /handball/, 'club-logo-handball.png'],
-    ['hockey', /hockey/, 'club-logo-hockey.png'], ['natacion', /natacion|natatorio|guardavida/, 'club-logo-natatorio.png'], ['rugby', /rugby/, 'club-logo-rugby.png'],
-    ['tenis', /tenis/, 'club-logo-tenis.png'], ['voley', /voley/, 'club-logo-voley.png'],
-    ['padel', /padel/, '🎾'], ['esgrima', /esgrima/, '🤺'], ['funcional', /funcional/, '💪'], ['ritmica', /ritmica/, '🎀'], ['gimnasio', /gimnasio|niceto/, '🏋️'],
-    ['iniciacion', /iniciacion/, '🤸'], ['yoga', /yoga/, '🧘'], ['ajedrez', /ajedrez/, '♟️'], ['taekwondo', /taekwondo/, '🥋']
-  ];
-  var DEP_POR = {}; DEPORTES.forEach(function (d) { DEP_POR[d[0]] = d; });
-  function deportesDe(tags) {
-    var out = [];
-    (tags || []).map(etiqueta).filter(function (e) { return e.peso >= 2; }).sort(function (a, b) { return (/activid/i.test(b.grupo) ? 1 : 0) - (/activid/i.test(a.grupo) ? 1 : 0); }).forEach(function (e) {
-      String(e.valor).split(/[,/]/).forEach(function (v) {
-        v = normNombre(v); if (!v) return;
-        DEPORTES.forEach(function (d) { if (d[1].test(v) && out.indexOf(d[0]) < 0) out.push(d[0]); });
-      });
-    });
-    return out.slice(0, 2);
-  }
-  // HTML con los logos (o el escudo del club si no tiene deporte)
-  function htmlDep(deps, clase) {
-    deps = deps && deps.length ? deps : ['gei'];
-    return '<span class="dep ' + (clase || '') + '">' + deps.map(function (k) {
-      var d = DEP_POR[k], src = d ? d[2] : 'club-logo-gei.png';
-      return /\.png$/.test(src) ? '<img src="' + src + '" alt="" loading="lazy">' : '<i>' + src + '</i>';
-    }).join('') + '</span>';
+  // Logo del deporte en las preguntas de cada actividad (si no hay logo, va el escudo del club)
+  var LOGO_DEPORTE = [[/basquet/, 'basquet'], [/futbol/, 'futbol'], [/handball/, 'handball'], [/hockey/, 'hockey'], [/natacion|natatorio/, 'natatorio'], [/rugby/, 'rugby'], [/tenis/, 'tenis'], [/voley/, 'voley']];
+  function logoRonda(r) {
+    if (!r || !r.actividad) return '';
+    if (r.logo) return r.logo;
+    var t = String(r.id || '') + ' ' + String(r.nombre || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    for (var i = 0; i < LOGO_DEPORTE.length; i++) if (LOGO_DEPORTE[i][0].test(t)) return 'club-logo-' + LOGO_DEPORTE[i][1] + '.png';
+    return 'club-logo-gei.png';
   }
   function esClaro(hex) {
     var m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return false;
@@ -1075,7 +1056,7 @@
     var nTemas = {}; (G.pedidos || []).forEach(function (p) { nTemas[p.c] = (nTemas[p.c] || 0) + 1; });
     var jug = Object.keys(G.jugadores || {}).filter(esActivo).map(function (c) {
       var j = G.jugadores[c], e = ver || j.bot ? G.equipos[j.equipoId] : null;
-      return { c: c, nombre: j.nombre, equipo: e ? e.nombre : '', color: e ? e.color : '', puntos: j.puntos, bot: !!j.bot, num: j.numero || 0, tm: nTemas[c] || 0, dep: j.bot ? [] : deportesDe(j.tags) };
+      return { c: c, nombre: j.nombre, equipo: e ? e.nombre : '', color: e ? e.color : '', puntos: j.puntos, bot: !!j.bot, num: j.numero || 0, tm: nTemas[c] || 0 };
     }).sort(function (a, b) { return b.puntos - a.puntos; });
     var v = {
       sesion: SESION, rev: G.rev, ahora: Date.now(), fase: G.fase, titulo: contenido.titulo,
@@ -1088,10 +1069,10 @@
       instalar: contenido.ofrecerApp !== false,
       anuncio: G.anuncio && Date.now() - G.anuncio.t < 15000 ? G.anuncio : null
     };
-    if (ver && G.fase === 'equipos') v.equiposDet = eqs.filter(function (e) { return !e.bot; }).map(function (e) { return { nombre: e.nombre, color: e.color, miembros: (e.integrantes || []).map(function (x) { return x.nombre; }), deps: (e.integrantes || []).map(function (x) { var j = G.jugadores[x.cliente]; return j ? deportesDe(j.tags) : []; }) }; });
+    if (ver && G.fase === 'equipos') v.equiposDet = eqs.filter(function (e) { return !e.bot; }).map(function (e) { return { nombre: e.nombre, color: e.color, miembros: (e.integrantes || []).map(function (x) { return x.nombre; }) }; });
     if (G.fase === 'sorteo') v.sorteo = vistaSorteo();
     Object.keys(G.qrReclamos).forEach(function (cod) { (G.qrReclamos[cod] || []).forEach(function (id) { v.qrEquipo[id] = (v.qrEquipo[id] || 0) + 1; }); });
-    if (r) v.ronda = { nombre: r.nombre, tipo: r.tipo, doble: !!r.doble, num: G.ronda + 1, item: G.item + 1, total: r.items.length };
+    if (r) v.ronda = { nombre: r.nombre, logo: logoRonda(r), tipo: r.tipo, doble: !!r.doble, num: G.ronda + 1, item: G.item + 1, total: r.items.length };
     if (it && (G.fase === 'pregunta' || G.fase === 'revelado')) {
       v.pregunta = {
         texto: it.texto, tipo: it.tipo, opciones: it.opciones || null, unidad: it.unidad || '',
@@ -2292,7 +2273,7 @@
       '<section class="card"><div class="card-head"><h2>Jugadores (' + jug.length + ')</h2><p>Ordenados por puntos. Podés pasar a alguien de equipo o sacarlo (si se equivocó de nombre, vuelve a entrar desde el celu).' + (sinEq ? ' <b>' + sinEq + ' sin equipo</b>: se reparten cuando agregues equipos.' : '') + '</p></div>' +
       (jug.length ? '<div class="jug-grid">' + jug.map(function (x, i) {
         var e = G.equipos[x.j.equipoId];
-        return '<div class="eq-row"><span class="pos">' + (i + 1) + '</span><i class="dot-eq" style="background:' + esc(e ? e.color : '#ccc') + '"></i><span class="nom">' + htmlDep(deportesDe(x.j.tags), 'dep-c') + esc(x.j.nombre) + '<small style="display:block;font-weight:500;color:var(--ink-soft);font-size:12px">🎟️ #' + (x.j.numero || '—') + '</small></span>' +
+        return '<div class="eq-row"><span class="pos">' + (i + 1) + '</span><i class="dot-eq" style="background:' + esc(e ? e.color : '#ccc') + '"></i><span class="nom">' + esc(x.j.nombre) + '<small style="display:block;font-weight:500;color:var(--ink-soft);font-size:12px">🎟️ #' + (x.j.numero || '—') + '</small></span>' +
           '<select class="mini-select" data-mover="' + x.c + '" aria-label="Equipo de ' + esc(x.j.nombre) + '">' + opcionesEq(x.j.equipoId) + '</select><span class="pts">' + fmt(x.j.puntos) + '</span>' +
           (confirmando === 'j:' + x.c ? '<button type="button" class="btn-mini danger" data-jdelok="' + x.c + '">¿Sacar?</button>' : '<button type="button" class="btn-mini danger" data-jdel="' + x.c + '" aria-label="Sacar jugador">✕</button>') + '</div>';
       }).join('') + '</div>' : '<p class="muted" style="margin:0">Cuando la gente entre desde el celular, aparece acá.</p>') + '</section>' +
@@ -2714,7 +2695,7 @@
     g.style.fontSize = Math.max(1.4, Math.min(3.2, alto * 0.45)) + 'vh';
     g.innerHTML = lista.map(function (e, i) {
       var top = i < 3 && e.puntos > 0;
-      return '<div class="hb-row' + (top ? ' top' : '') + '"><span class="n">' + (top ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</span><i class="dot-eq" style="background:' + esc(e.color) + '"></i><span class="nom">' + (indiv && !e.bot ? htmlDep(e.dep, 'dep-p') : '') + esc(e.nombre) + (indiv && e.equipo ? '<small> · ' + esc(e.equipo) + '</small>' : '') + '</span><span class="p">' + fmt(e.puntos) + '</span></div>';
+      return '<div class="hb-row' + (top ? ' top' : '') + '"><span class="n">' + (top ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</span><i class="dot-eq" style="background:' + esc(e.color) + '"></i><span class="nom">' + esc(e.nombre) + (indiv && e.equipo ? '<small> · ' + esc(e.equipo) + '</small>' : '') + '</span><span class="p">' + fmt(e.puntos) + '</span></div>';
     }).join('');
   }
 
@@ -2744,7 +2725,7 @@
   }
 
   function filaRanking(x, i, max, sub) {
-    return '<div class="p-row' + (i === 0 ? ' first' : '') + '" style="animation:pop .5s ease both;animation-delay:' + i * 70 + 'ms"><div class="bar" style="width:' + (x.puntos / max * 100) + '%"></div><span class="n">' + (i < 3 && x.puntos > 0 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</span><i class="dot-eq" style="background:' + esc(x.color) + ';position:relative"></i><span class="nom">' + (x.dep && !x.bot ? htmlDep(x.dep, 'dep-p') : '') + esc(x.nombre) + (sub ? '<small style="opacity:.7;font-weight:600"> · ' + esc(sub) + '</small>' : '') + '</span><span class="p">' + fmt(x.puntos) + '</span></div>';
+    return '<div class="p-row' + (i === 0 ? ' first' : '') + '" style="animation:pop .5s ease both;animation-delay:' + i * 70 + 'ms"><div class="bar" style="width:' + (x.puntos / max * 100) + '%"></div><span class="n">' + (i < 3 && x.puntos > 0 ? ['🥇', '🥈', '🥉'][i] : i + 1) + '</span><i class="dot-eq" style="background:' + esc(x.color) + ';position:relative"></i><span class="nom">' + esc(x.nombre) + (sub ? '<small style="opacity:.7;font-weight:600"> · ' + esc(sub) + '</small>' : '') + '</span><span class="p">' + fmt(x.puntos) + '</span></div>';
   }
 
   function renderPantalla() {
@@ -2789,7 +2770,7 @@
       } else {
         pie = '<span><b id="pResp">' + (V.respondieron || []).length + '</b> de ' + (V.totalJug || 0) + ' jugadores respondieron</span><span>🏆 Se reparten ' + fmt(pr.pool) + ' puntos</span>';
       }
-      html = '<div class="p-felt' + (conMedia ? ' con-media' : '') + '"><div class="p-q-head"><h2 class="p-question">' + esc(titulo) + '</h2>' +
+      html = '<div class="p-felt' + (conMedia ? ' con-media' : '') + '"><div class="p-q-head">' + (r && r.logo ? '<img class="p-logo-dep" src="' + esc(r.logo) + '" alt="">' : '') + '<h2 class="p-question">' + esc(titulo) + '</h2>' +
         (rev ? '' : '<div class="p-timer"><span class="ball-label">Quedan</span><div class="ball-number" data-cuenta>—</div></div>') + '</div>' +
         (rev ? '' : '<div class="p-bar"><i data-barra></i></div>') + media + cuerpo +
         '<div class="p-foot">' + pie + '</div></div>';
@@ -2813,7 +2794,7 @@
       var tam = Math.max(1.3, Math.min(2.6, 30 / Math.max(maxM, 6) * (colsE > 3 ? 0.8 : 1)));
       html = '<div class="p-felt"><h2 class="p-title">🎭 ¡Así quedaron los equipos!</h2><div class="p-eqs" style="grid-template-columns:repeat(' + Math.max(1, colsE) + ',1fr);font-size:' + tam + 'vh">' +
         V.equiposDet.map(function (e, i) {
-          return '<div class="p-eq" style="--c:' + esc(e.color) + ';--t:' + tintaDe(e.color) + ';' + (esClaro(e.color) ? 'text-shadow:none;' : '') + 'animation-delay:' + (i * 450) + 'ms"><h3>' + esc(e.nombre) + '</h3><ul>' + (e.miembros.length ? e.miembros.map(function (x, k) { return '<li>' + htmlDep((e.deps || [])[k], 'dep-p') + esc(x) + '</li>'; }).join('') : '<li class="vacio">Sin jugadores</li>') + '</ul></div>';
+          return '<div class="p-eq" style="--c:' + esc(e.color) + ';--t:' + tintaDe(e.color) + ';' + (esClaro(e.color) ? 'text-shadow:none;' : '') + 'animation-delay:' + (i * 450) + 'ms"><h3>' + esc(e.nombre) + '</h3><ul>' + (e.miembros.length ? e.miembros.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') : '<li class="vacio">Sin jugadores</li>') + '</ul></div>';
         }).join('') + '</div></div>';
     }
     else if (V.fase === 'sorteo' && V.sorteo) {
@@ -3459,7 +3440,7 @@
   }
   function miJugador() {
     var l = (V && V.jugadores) || [];
-    for (var i = 0; i < l.length; i++) if (l[i].c === cliente) return { pos: i + 1, nombre: l[i].nombre, puntos: l[i].puntos, total: l.length, num: l[i].num, tm: l[i].tm || 0, dep: l[i].dep || [] };
+    for (var i = 0; i < l.length; i++) if (l[i].c === cliente) return { pos: i + 1, nombre: l[i].nombre, puntos: l[i].puntos, total: l.length, num: l[i].num, tm: l[i].tm || 0 };
     return null;
   }
 
@@ -3637,8 +3618,8 @@
     pintarInstalar();
     ti.hidden = !yo;
     if (yo) ti.innerHTML = eq
-      ? '<div class="j-team">' + htmlDep(yo.dep, 'dep-j') + '<div style="flex:1;min-width:0"><b>' + esc(eq.nombre) + '</b><small>' + esc(yo.nombre) + ' · Equipo #' + eq.pos + ' de ' + V.ranking.length + ' · Vos #' + yo.pos + '</small></div><div style="text-align:right"><div class="pts">' + fmt(eq.puntos) + '</div><small>vos: ' + fmt(yo.puntos) + '</small></div></div>'
-      : '<div class="j-team">' + htmlDep(yo.dep, 'dep-j') + '<div style="flex:1;min-width:0"><b>' + esc(yo.nombre) + '</b><small>Equipo secreto 🤫 · Vos #' + yo.pos + ' · ' + fmt(yo.puntos) + ' pts</small></div></div>';
+      ? '<div class="j-team"><div><b>' + esc(eq.nombre) + '</b><small>' + esc(yo.nombre) + ' · Equipo #' + eq.pos + ' de ' + V.ranking.length + ' · Vos #' + yo.pos + '</small></div><div style="text-align:right"><div class="pts">' + fmt(eq.puntos) + '</div><small>vos: ' + fmt(yo.puntos) + '</small></div></div>'
+      : '<div class="j-team"><div><b>' + esc(yo.nombre) + '</b><small>Equipo secreto 🤫 · Vos #' + yo.pos + ' · ' + fmt(yo.puntos) + ' pts</small></div></div>';
     if (yo && yo.num) ti.firstChild.insertAdjacentHTML('beforeend', '<div class="j-num" title="Tu número para el sorteo"><small>Sorteo</small><b>' + yo.num + '</b></div>');
     var conTesoro = !!(V && V.qrActivo && eq);
     te.hidden = !conTesoro;
@@ -3687,7 +3668,7 @@
     else if (V.fase === 'equipos') {
       var mio = eq && (V.equiposDet || []).filter(function (e) { return e.nombre === eq.nombre; })[0];
       m.innerHTML = eq ? '<div class="j-card center j-revela"><p class="muted" style="margin:0">🎭 Tu equipo es…</p><h2 class="j-eq-nombre">' + esc(eq.nombre) + '</h2>' +
-        (mio && mio.miembros.length > 1 ? '<p class="muted" style="margin:8px 0 4px">Jugás con</p><p style="margin:0;font-weight:700;line-height:1.5">' + mio.miembros.map(function (x, k) { return x === yo.nombre ? '' : '<span style="white-space:nowrap">' + htmlDep((mio.deps || [])[k], 'dep-c') + esc(x) + '</span>'; }).filter(Boolean).join(' · ') + '</p>' : '') +
+        (mio && mio.miembros.length > 1 ? '<p class="muted" style="margin:8px 0 4px">Jugás con</p><p style="margin:0;font-weight:700;line-height:1.5">' + mio.miembros.filter(function (x) { return x !== yo.nombre; }).map(esc).join(' · ') + '</p>' : '') +
         '<p class="hint">¡Búsquense y júntense en la misma mesa!</p></div>'
         : '<div class="j-card center"><div class="j-big">👀</div><h2>Miren la pantalla grande</h2><p class="muted">Todavía no tenés equipo: avisale al conductor.</p></div>';
     }
@@ -3707,7 +3688,7 @@
     }
     else if (V.fase === 'pregunta' && pr) {
       var titulo = pr.tipo === 'emoji' ? '¿Qué refrán es?' : pr.texto;
-      var cab = '<div class="j-q-head"><span class="j-pill">' + esc(r.nombre) + ' · ' + r.item + '/' + r.total + (r.doble ? ' · x2' : '') + '</span><span class="j-timer" data-cuenta></span></div><div class="j-bar"><i data-barra></i></div><p class="j-question">' + esc(titulo) + '</p>' + mediaJugador(pr, false);
+      var cab = '<div class="j-q-head">' + (r.logo ? '<img class="j-logo-dep" src="' + esc(r.logo) + '" alt="">' : '') + '<span class="j-pill">' + esc(r.nombre) + ' · ' + r.item + '/' + r.total + (r.doble ? ' · x2' : '') + '</span><span class="j-timer" data-cuenta></span></div><div class="j-bar"><i data-barra></i></div><p class="j-question">' + esc(titulo) + '</p>' + mediaJugador(pr, false);
       if (yaResp) m.innerHTML = cab + '<div class="j-card center"><div class="j-big">✅</div><h2>¡Respuesta enviada!</h2><p class="muted">Esperá a que respondan los demás.</p></div>';
       else if (pr.tipo === 'estimacion') {
         m.innerHTML = cab + '<p class="hint" style="margin:0">Cuenta el promedio de tu equipo. Más cerca y más rápido, más puntos.</p><form id="fEst" class="j-card"><input class="j-input" id="inValor" inputmode="decimal" autocomplete="off" placeholder="Tu número' + (pr.unidad ? ' (' + esc(pr.unidad) + ')' : '') + '"><button type="submit" class="btn btn-gold" style="width:100%;margin-top:12px;font-size:16px">Enviar</button></form>';
