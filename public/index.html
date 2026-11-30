@@ -3689,7 +3689,7 @@
     else if (V.fase === 'pregunta' && pr) {
       var titulo = pr.tipo === 'emoji' ? '¿Qué refrán es?' : pr.texto;
       var cab = '<div class="j-q-head">' + (r.logo ? '<img class="j-logo-dep" src="' + esc(r.logo) + '" alt="">' : '') + '<span class="j-pill">' + esc(r.nombre) + ' · ' + r.item + '/' + r.total + (r.doble ? ' · x2' : '') + '</span><span class="j-timer" data-cuenta></span></div><div class="j-bar"><i data-barra></i></div><p class="j-question">' + esc(titulo) + '</p>' + mediaJugador(pr, false);
-      if (yaResp) m.innerHTML = cab + '<div class="j-card center"><div class="j-big">✅</div><h2>¡Respuesta enviada!</h2><p class="muted">Esperá a que respondan los demás.</p></div>';
+      if (yaResp) m.innerHTML = cab + '<div class="j-card center"><div class="j-big">🏃‍♂️</div><h2>¡Respuesta enviada!</h2><p class="muted">Esperá a que respondan los demás.</p></div>';
       else if (pr.tipo === 'estimacion') {
         m.innerHTML = cab + '<p class="hint" style="margin:0">Cuenta el promedio de tu equipo. Más cerca y más rápido, más puntos.</p><form id="fEst" class="j-card"><input class="j-input" id="inValor" inputmode="decimal" autocomplete="off" placeholder="Tu número' + (pr.unidad ? ' (' + esc(pr.unidad) + ')' : '') + '"><button type="submit" class="btn btn-gold" style="width:100%;margin-top:12px;font-size:16px">Enviar</button></form>';
         $('fEst').onsubmit = function (ev) { ev.preventDefault(); var v = $('inValor').value; if (!isFinite(parseNumero(v))) { toast('Escribí un número.'); return; } this.querySelector('button').disabled = true; mandarRespuesta(v); };
