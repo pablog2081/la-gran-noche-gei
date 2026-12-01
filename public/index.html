@@ -1110,6 +1110,7 @@
     renderConsolaVivo();
   }
   function guardarContenido() {
+    contenido.mod = Date.now();
     lsSet('contenido', contenido);
     socket.emit('contenido', contenido);
   }
@@ -1833,7 +1834,14 @@
       if (err) { toast('El servidor no responde. Recargá la página y probá de nuevo en un minuto.', 8000); return; }
       if (!r || !r.ok) { toast('PIN incorrecto'); return; }
       pinGuardado = pin; try { sessionStorage.setItem('lgn-pin', pin); } catch (e) { }
-      if (!lsGet('contenido') && r.contenido) { contenido = migrarContenido(r.contenido); lsSet('contenido', contenido); }
+      // Se queda con el contenido más nuevo (el del servidor o el de esta compu). Si ninguno tiene fecha, gana el que tiene más invitados.
+      if (r.contenido) {
+        var lm = contenido.mod || 0, sm = r.contenido.mod || 0;
+        var nInv = function (c) { return (c.invitados || []).length; };
+        if (sm > lm || (sm === lm && nInv(r.contenido) > nInv(contenido))) contenido = migrarContenido(r.contenido);
+      }
+      if (!contenido.mod) contenido.mod = Date.now();
+      lsSet('contenido', contenido);
       if (!lsGet('estado') && r.respaldo) { G = r.respaldo; lsSet('estado', G); }
       if (r.spotify) spotify = r.spotify;
       sincronizarInsc(r.insc);
