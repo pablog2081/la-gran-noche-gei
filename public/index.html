@@ -576,6 +576,11 @@
   .bg-disco { font-size: 3.2vh; opacity: .8; }
   .bg-hint { font-size: 2.8vh; margin-top: 2vh; opacity: .85; }
   .bg-pie { display: flex; gap: 3vw; font-size: 2.6vh; opacity: .85; }
+  .bg-ticker { overflow: hidden; background: var(--gold); color: var(--on-gold); border-radius: 1.6vh; padding: 1.6vh 0; white-space: nowrap; }
+  .bg-cinta { display: inline-flex; animation: cinta linear infinite; }
+  .bg-cinta span { font-size: 3.4vh; font-weight: 700; padding-right: 2vw; }
+  @keyframes cinta { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  .res-tabla.ancha { font-size: 3.2vh; } .res-tabla.ancha th { font-size: 2vh; } .res-tabla.ancha td.eq { font-size: 3.8vh; }
   .bg-banner { background: var(--gold); color: var(--on-gold); border-radius: 1.6vh; padding: 1.6vh 2vw; font-size: 3.4vh; font-weight: 700; text-align: center; animation: pop .5s ease both; }
   .res-tabla { width: 100%; border-collapse: separate; border-spacing: 0 1.4vh; font-size: 4vh; }
   .res-tabla th { font-size: 2.6vh; font-weight: 700; opacity: .8; text-align: center; padding: 0 1vw; }
@@ -1142,7 +1147,7 @@
     if (ver && G.fase === 'equipos') v.equiposDet = eqs.filter(function (e) { return !e.bot; }).map(function (e) { return { nombre: e.nombre, color: e.color, miembros: (e.integrantes || []).map(function (x) { return x.nombre; }) }; });
     if (G.fase === 'sorteo') v.sorteo = vistaSorteo();
     if (G.fase === 'bingo') v.bingo = vistaBingo();
-    if (G.fase === 'resultados') v.resultados = resultadosEquipos();
+    if (G.fase === 'resultados') v.resultados = resultadosEquipos(G.resModo);
     Object.keys(G.qrReclamos).forEach(function (cod) { (G.qrReclamos[cod] || []).forEach(function (id) { v.qrEquipo[id] = (v.qrEquipo[id] || 0) + 1; }); });
     if (r) v.ronda = { nombre: r.nombre, logo: logoRonda(r), tipo: r.tipo, doble: !!r.doble, num: G.ronda + 1, item: G.item + 1, total: r.items.length };
     if (it && (G.fase === 'pregunta' || G.fase === 'revelado')) {
@@ -1795,8 +1800,19 @@
     if (e.sonando && e.sonando.uri === uri) return;
     e.sonando = { uri: uri, t: Date.now() };
     if (e.sonados.indexOf(uri) < 0) e.sonados.push(uri);
+    marcarSolos(uri);
     if (!t.disco && spotify.conectado) socket.emit('spotifyTema', uri, function (r) { if (r && r.ok && r.tema) { t.disco = r.tema.disco; t.img = r.tema.img || t.img; t.anio = r.tema.anio; guardarContenido(); publicar(); } });
     publicar(); renderBingo();
+  }
+  // Cuando suena un tema, se marca solo en todos los cartones que lo tienen
+  function marcarSolos(uri) {
+    var e = bingoEst();
+    Object.keys(e.cartones).forEach(function (c) {
+      var cart = e.cartones[c]; if (cart.indexOf(uri) < 0 || !G.jugadores[c]) return;
+      var m = e.marcas[c] = e.marcas[c] || [];
+      if (m.indexOf(uri) < 0) m.push(uri);
+      if (m.length >= cart.length && !e.completos.some(function (x) { return x.c === c; })) e.completos.push({ c: c, t: Date.now(), pos: e.completos.length + 1 });
+    });
   }
   function bingoElegir(cl, temas) {
     var e = bingoEst(), b = bingoCfg(), j = G.jugadores[cl];
@@ -1807,6 +1823,7 @@
     var uris = []; temas.forEach(function (id) { var u = 'spotify:track:' + String(id); if (temaDe(u) && uris.indexOf(u) < 0) uris.push(u); });
     if (uris.length !== b.cartas) return { ok: false, msg: 'Tenés que elegir ' + b.cartas + ' temas distintos.' };
     e.cartones[cl] = uris; e.marcas[cl] = [];
+    e.sonados.forEach(function (u) { if (uris.indexOf(u) >= 0) marcarSolos(u); });
     publicar();
     return { ok: true };
   }
@@ -1860,17 +1877,21 @@
     e.estado = 'fin'; clearInterval(timerSonando);
     aplicarRanking('bingo', puntosPorRanking(valoresBingo()));
     aplicarRanking('descubri', puntosPorRanking(valoresDescubri()));
-    G.fase = 'resultados'; publicar(); renderBingo();
+    G.resModo = 'parcial'; G.fase = 'resultados'; publicar(); renderBingo();
   }
-  function resultadosEquipos() {
-    var ra = G.rankAplicado || {}, ja = G.juezAplicado || {};
-    return EQUIPOS_FIJOS.map(function (f) {
-      var e = G.equipos[f.id], aire = 0;
+  // Resultados: 'parcial' = trivia + bingo + Descubrí el tema; 'final' = eso + los 3 juegos de los jueces
+  function resultadosEquipos(modo) {
+    var ra = G.rankAplicado || {}, ja = G.juezAplicado || {}, pruebas = juecesCfg().pruebas;
+    var filas = EQUIPOS_FIJOS.map(function (f) {
+      var e = G.equipos[f.id], aire = 0, juegos = {};
       Object.keys(ja).forEach(function (k) { aire += ja[k][f.id] || 0; });
-      var bingo = (ra.bingo || {})[f.id] || 0, desc = (ra.descubri || {})[f.id] || 0;
-      return { id: f.id, nombre: f.nombre, color: f.color, trivia: e.puntos - aire - bingo - desc, aire: aire, bingo: bingo, descubri: desc, total: e.puntos };
+      pruebas.forEach(function (pr) { juegos[pr.id] = (ja[pr.id] || {})[f.id] || 0; });
+      var bingo = (ra.bingo || {})[f.id] || 0, desc = (ra.descubri || {})[f.id] || 0, trivia = e.puntos - aire - bingo - desc;
+      return { id: f.id, nombre: f.nombre, color: f.color, trivia: trivia, bingo: bingo, descubri: desc, juegos: juegos, total: modo === 'final' ? e.puntos : trivia + bingo + desc };
     }).sort(function (a, b) { return b.total - a.total; });
+    return { modo: modo || 'parcial', filas: filas, juegos: modo === 'final' ? pruebas.map(function (pr) { return { id: pr.id, nombre: pr.nombre }; }) : [] };
   }
+  function mostrarResultados(modo) { G.resModo = modo; irA('resultados'); }
   function vistaBingo() {
     var e = bingoEst(), b = bingoCfg(), t = e.sonando && temaDe(e.sonando.uri);
     var nom = function (c) { return G.jugadores[c] ? G.jugadores[c].nombre : ''; };
@@ -1881,7 +1902,7 @@
       sonando: t ? { id: idTema(t.uri), titulo: t.titulo, artista: t.artista, disco: t.disco || '', img: t.img || '', anio: t.anio || '', t: e.sonando.t } : null,
       nSonados: e.sonados.length, nTemas: b.lista.length,
       eligieron: Object.keys(e.cartones).filter(function (c) { return G.jugadores[c]; }).length,
-      completos: e.completos.filter(function (x) { return G.jugadores[x.c]; }).map(function (x) { return nom(x.c); }),
+      completos: e.completos.filter(function (x) { return G.jugadores[x.c]; }).map(function (x, i) { return { n: nom(x.c), p: i + 1, c: x.c }; }),
       cartones: cart, marcas: marc
     };
   }
@@ -1919,6 +1940,7 @@
   }
 
   // --- Consola: pestaña 🎶 Bingo ---
+  function juegosCargados() { var pr = juecesCfg().pruebas, ja = G.juezAplicado || {}; return pr.filter(function (p) { return ja[p.id]; }).length + ' de ' + pr.length + ' juegos cargados por los jueces'; }
   function renderBingo() {
     if (role !== 'control' || tabActiva !== 'bingo') return;
     var b = bingoCfg(), e = bingoEst(), d = descEst();
@@ -1937,18 +1959,20 @@
         (b.lista.length ? '<p style="margin:0 0 6px"><b>' + esc(b.playlist ? b.playlist.nombre : 'Playlist') + '</b> · ' + b.lista.length + ' temas · sonaron ' + e.sonados.length + '</p>' : '<p class="muted" style="margin:0">Todavía no cargaste la playlist.</p>') +
         '<p class="muted" style="margin:6px 0 0;font-size:13px">' + (spOk ? '✅ Spotify conectado: la pantalla muestra sola el tema que suena.' : '⚠️ Spotify no está conectado (pestaña 🎵 Música). Igual podés marcar a mano qué tema suena.') + '</p>' +
       '</section>' +
-      '<section class="card"><div class="card-head"><h2>🎵 Bingo musical · ' + nomEst[e.estado] + '</h2><p>Cada jugador elige ' + b.cartas + ' temas. Cuando suenan, los marca en el celu. Gana el equipo que más marcó (promedio por jugador, +2 por cartón completo): 300 / 200 / 100 puntos.</p></div>' +
+      '<section class="card"><div class="card-head"><h2>🎵 Bingo musical · ' + nomEst[e.estado] + '</h2><p>Cada jugador elige ' + b.cartas + ' temas. Cuando suenan, se le marcan solos. Gana el equipo que más marcó (promedio por jugador, +2 por cartón completo): 300 / 200 / 100 puntos.</p></div>' +
         '<div class="item-list">' +
           paso(1, 'Que cada uno elija sus ' + b.cartas + ' temas<small>' + Object.keys(e.cartones).length + ' de ' + totalJugadores() + ' ya eligieron</small>', '<button type="button" class="btn ' + (e.estado === 'eleccion' ? 'btn-green' : 'btn-gold') + '" id="bEleccion">📱 Abrir elección</button>') +
           paso(2, 'Arranca la música y el bingo<small>' + (b.auto && spOk ? 'Pone la playlist en aleatorio en tu Spotify abierto' : 'Poné la playlist en Spotify') + '</small>', '<button type="button" class="btn ' + (e.estado === 'jugando' ? 'btn-green' : 'btn-gold') + '" id="bJugar">▶ ' + (e.estado === 'pausa' ? 'Seguir con el bingo' : 'Empezar el bingo') + '</button>') +
           paso(3, 'Pausa para Descubrí el tema<small>' + (rD ? hechosD + ' de ' + rD.items.length + ' preguntas jugadas' : 'Armá las preguntas abajo') + '</small>', '<button type="button" class="btn btn-amber" id="bPausa"' + (e.estado === 'jugando' ? '' : ' disabled') + '>⏸️ Pausar y jugar</button>') +
           paso(4, 'Terminar y sumar los puntos<small>Bingo y Descubrí el tema: 300 / 200 / 100</small>', '<button type="button" class="btn btn-red" id="bFin"' + (e.estado === 'off' ? ' disabled' : '') + '>🏁 Terminar bingo</button>') +
-          paso(5, 'Resultados parciales en la pantalla<small>Trivia + juegos + bingo + Descubrí el tema</small>', '<button type="button" class="btn btn-gold" id="bResultados">📊 Mostrar resultados</button>') +
+          paso(5, 'Resultados parciales en la pantalla<small>Trivia + bingo + Descubrí el tema (salen solos al terminar el bingo)</small>', '<button type="button" class="btn btn-gold" id="bResultados">📊 Resultados parciales</button>') +
           paso(6, 'Develar los equipos', '<button type="button" class="btn btn-gold" id="bDevelar">🎭 Develar equipos</button>') +
+          paso(7, 'Tabla final con los 3 juegos al aire libre<small>' + juegosCargados() + '</small>', '<button type="button" class="btn btn-gold" id="bFinal">🏆 Tabla final</button>') +
+          paso(8, 'Podio de campeones', '<button type="button" class="btn btn-red" id="bPodio">🥇 Podio</button>') +
         '</div>' +
         '<div class="inline-row" style="margin:14px 0 0;flex-wrap:wrap;gap:12px"><label><input type="checkbox" id="bAuto"' + (b.auto ? ' checked' : '') + '> Detectar solo lo que suena en Spotify</label><span class="muted" style="font-size:13px" id="bChequeo">' + esc(ultimoChequeo) + '</span></div>' +
         (son ? '<div class="sp-playlist" style="margin-top:12px">' + (son.img ? '<img src="' + esc(son.img) + '" alt="" style="width:56px;height:56px;border-radius:8px">' : '<span style="font-size:28px">🎵</span>') + '<div style="flex:1"><small class="muted">Sonando en pantalla</small><br><b>' + esc(son.titulo) + '</b> — ' + esc(son.artista) + '</div></div>' : '') +
-        (e.completos.length ? '<p style="margin:12px 0 0">🎉 Completaron: <b>' + e.completos.map(function (x) { return esc(nombreJugador(x.c)); }).join(', ') + '</b></p>' : '') +
+        (e.completos.length ? '<p style="margin:12px 0 0">🎉 Completaron: <b>' + e.completos.map(function (x, i) { return (i + 1) + 'º ' + esc(nombreJugador(x.c)); }).join(' · ') + '</b></p>' : '') +
         '<p class="cage-section-title" style="color:inherit;margin-top:16px">Cómo va (promedio por jugador)</p>' + tablaEq(vB, 'pts') +
       '</section>' +
       '<section class="card"><div class="card-head"><h2>🎧 Descubrí el tema</h2><p>Suena el principio de un tema de la playlist y cada jugador elige entre 4 opciones. Gana el equipo con más aciertos por jugador: 300 / 200 / 100.</p></div>' +
@@ -1974,7 +1998,9 @@
     $('bJugar').onclick = function () { bingoIr('jugando'); };
     $('bPausa').onclick = bingoPausa;
     $('bFin').onclick = bingoTerminar;
-    $('bResultados').onclick = function () { irA('resultados'); };
+    $('bResultados').onclick = function () { mostrarResultados('parcial'); };
+    $('bFinal').onclick = function () { var falta = juecesCfg().pruebas.filter(function (pr) { return !(G.juezAplicado || {})[pr.id]; }); if (falta.length && !confirm('Todavía no se cargó: ' + falta.map(function (p) { return p.nombre; }).join(', ') + '. ¿Mostrar igual?')) return; mostrarResultados('final'); };
+    $('bPodio').onclick = function () { irA('fin'); };
     $('bDevelar').onclick = function () { if (confirm('¿Develar los equipos en la pantalla?')) develarEquipos(); };
     $('bAuto').onchange = function () { b.auto = this.checked; guardarContenido(); vigilarSonando(); };
     $('bNDesc').onchange = function () { b.nDescubri = Math.max(3, Math.min(30, parseInt(this.value, 10) || 10)); guardarContenido(); };
@@ -1987,22 +2013,30 @@
   function htmlBingoPantalla(bv) {
     if (bv.estado === 'eleccion') {
       return '<div class="p-felt bg-felt" style="text-align:center;justify-content:center"><h2 class="p-title">🎵 Bingo musical</h2>' +
-        '<p class="bg-grande">Elegí tus <b>' + bv.cartas + ' temas</b> en el celu</p><p class="bg-sub">Cuando suene uno de los tuyos, ¡marcalo! El que completa los ' + bv.cartas + ' canta bingo 🎉</p>' +
+        '<p class="bg-grande">Elegí tus <b>' + bv.cartas + ' temas</b> en el celu</p><p class="bg-sub">Cuando suene uno de los tuyos, se marca solo. ¡El que completa los ' + bv.cartas + ' canta bingo! 🎉</p>' +
         '<div class="bg-cuenta"><b>' + bv.eligieron + '</b> ya eligieron</div></div>';
     }
     var s = bv.sonando;
-    var comp = bv.completos.length ? '<div class="bg-banner">🎉 ¡Bien! ' + (bv.completos.length === 1 ? '' : '') + '<b>' + bv.completos.slice(-6).map(esc).join(', ') + '</b>' + (bv.completos.length > 6 ? ' y ' + (bv.completos.length - 6) + ' más' : '') + (bv.completos.length > 1 ? ' ya completaron' : ' ya completó') + ' el bingo musical</div>' : '';
+    var comp = '';
+    if (bv.completos.length) {
+      var ult = bv.completos[bv.completos.length - 1];
+      var txt = '🎉 ¡Bien! <b>' + esc(ult.n) + '</b> completó el bingo musical en el <b>' + ult.p + 'º puesto</b> &nbsp;·&nbsp; ' + bv.completos.map(function (x) { return '<b>' + x.p + 'º</b> ' + esc(x.n); }).join(' &nbsp;·&nbsp; ') + ' &nbsp;·&nbsp; ';
+      var dur = Math.max(14, Math.min(90, bv.completos.length * 4 + 10));
+      comp = '<div class="bg-ticker"><div class="bg-cinta" style="animation-duration:' + dur + 's"><span>' + txt + '</span><span>' + txt + '</span></div></div>';
+    }
     return '<div class="p-felt bg-felt"><h2 class="p-title" style="margin:0">🎵 Bingo musical' + (bv.estado === 'fin' ? ' · ¡Terminó!' : '') + '</h2>' +
-      (s ? '<div class="bg-sonando"><div class="bg-tapa">' + (s.img ? '<img src="' + esc(s.img) + '" alt="">' : '<span>🎵</span>') + '</div><div class="bg-datos"><span class="bg-etq">Está sonando</span><b class="bg-tit">' + esc(s.titulo) + '</b><span class="bg-art">' + esc(s.artista) + '</span>' + (s.disco ? '<span class="bg-disco">💿 ' + esc(s.disco) + (s.anio ? ' · ' + esc(s.anio) : '') + '</span>' : '') + '<span class="bg-hint">¿Lo tenés? ¡Marcalo en el celu! ✅</span></div></div>'
-        : '<div class="bg-sonando"><div class="bg-tapa"><span>🎶</span></div><div class="bg-datos"><b class="bg-tit">¡Atentos a la música!</b><span class="bg-art">Cuando suene uno de tus temas, marcalo en el celu.</span></div></div>') +
+      (s ? '<div class="bg-sonando"><div class="bg-tapa">' + (s.img ? '<img src="' + esc(s.img) + '" alt="">' : '<span>🎵</span>') + '</div><div class="bg-datos"><span class="bg-etq">Está sonando</span><b class="bg-tit">' + esc(s.titulo) + '</b><span class="bg-art">' + esc(s.artista) + '</span>' + (s.disco ? '<span class="bg-disco">💿 ' + esc(s.disco) + (s.anio ? ' · ' + esc(s.anio) : '') + '</span>' : '') + '<span class="bg-hint">Si lo elegiste, ya se marcó en tu celu ✅</span></div></div>'
+        : '<div class="bg-sonando"><div class="bg-tapa"><span>🎶</span></div><div class="bg-datos"><b class="bg-tit">¡Atentos a la música!</b><span class="bg-art">Cuando suene uno de tus temas, se marca solo en tu celu.</span></div></div>') +
       '<div class="bg-pie"><span>🎧 Sonaron ' + bv.nSonados + ' temas</span><span>📱 ' + bv.eligieron + ' cartones en juego</span></div>' + comp + '</div>';
   }
-  function htmlResultados(lista) {
-    var hayAire = lista.some(function (x) { return x.aire; });
-    var cols = [['trivia', '🧠 Trivia']].concat(hayAire ? [['aire', '🏑 Juegos']] : []).concat([['bingo', '🎵 Bingo'], ['descubri', '🎧 Descubrí'], ['total', '🏆 Total']]);
-    return '<div class="p-felt"><h2 class="p-title">📊 Resultados parciales</h2><table class="res-tabla"><thead><tr><th></th>' + cols.map(function (c) { return '<th>' + c[1] + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      lista.map(function (x, i) {
-        return '<tr style="animation-delay:' + (i * 400) + 'ms"><td class="eq"><i style="background:' + esc(x.color) + '"></i>' + (['🥇', '🥈', '🥉'][i] || '') + ' ' + esc(x.nombre) + '</td>' + cols.map(function (c) { return '<td' + (c[0] === 'total' ? ' class="tot"' : '') + '>' + fmt(x[c[0]]) + '</td>'; }).join('') + '</tr>';
+  function htmlResultados(rs) {
+    var fin = rs.modo === 'final';
+    var cols = [['trivia', '🧠 Trivia'], ['bingo', '🎵 Bingo'], ['descubri', '🎧 Descubrí']].concat(rs.juegos.map(function (j) { return ['j:' + j.id, j.nombre]; })).concat([['total', fin ? '🏆 Total' : 'Total']]);
+    var val = function (x, k) { return k.indexOf('j:') === 0 ? x.juegos[k.slice(2)] : x[k]; };
+    return '<div class="p-felt"><h2 class="p-title">' + (fin ? '🏆 Tabla final de la noche' : '📊 Resultados parciales') + '</h2>' + (fin ? '' : '<p class="bg-sub" style="margin:-1vh 0 0">Trivia, bingo musical y Descubrí el tema. ¡Faltan los juegos al aire libre!</p>') +
+      '<table class="res-tabla' + (cols.length > 5 ? ' ancha' : '') + '"><thead><tr><th></th>' + cols.map(function (c) { return '<th>' + esc(c[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rs.filas.map(function (x, i) {
+        return '<tr style="animation-delay:' + (i * 400) + 'ms"><td class="eq"><i style="background:' + esc(x.color) + '"></i>' + (['🥇', '🥈', '🥉'][i] || '') + ' ' + esc(x.nombre) + '</td>' + cols.map(function (c) { return '<td' + (c[0] === 'total' ? ' class="tot"' : '') + '>' + fmt(val(x, c[0])) + '</td>'; }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -2019,7 +2053,7 @@
     if (!bingoLista) { m.innerHTML = '<div class="j-card center"><div class="j-big">🎵</div><h2>Bingo musical</h2><p class="muted">Cargando los temas…</p></div>'; cargarBingoLista().then(function () { claveJ = ''; renderJugador(); }); return; }
     if (!mio) {
       if (bv.estado !== 'eleccion' && bv.estado !== 'jugando') { m.innerHTML = '<div class="j-card center"><div class="j-big">🎵</div><h2>Bingo musical</h2><p class="muted">Mirá la pantalla grande.</p></div>'; return; }
-      m.innerHTML = '<div class="j-card"><h2 style="margin:0 0 4px">🎵 Elegí tus ' + bv.cartas + ' temas</h2><p class="muted" style="margin:0 0 10px">Cuando suenen durante la noche, los marcás. ¡El que completa los ' + bv.cartas + ' canta bingo!</p>' +
+      m.innerHTML = '<div class="j-card"><h2 style="margin:0 0 4px">🎵 Elegí tus ' + bv.cartas + ' temas</h2><p class="muted" style="margin:0 0 10px">Cuando suenen durante la noche, se marcan solos. ¡El que completa los ' + bv.cartas + ' canta bingo!</p>' +
         '<input class="j-input" id="bgBuscar" type="search" autocomplete="off" placeholder="🔎 Buscá un tema o artista" value="' + esc(bingoBusca) + '"><div class="bg-elige" id="bgLista"></div>' +
         '<button type="button" class="btn btn-gold full" id="bgOk" style="margin-top:12px;position:sticky;bottom:8px">✅ Confirmar mis temas (<span id="bgN">0</span>/' + bv.cartas + ')</button></div>';
       var pintar = function () {
@@ -2045,17 +2079,14 @@
       return;
     }
     var lleno = marcas.length >= mio.length, s = bv.sonando;
+    var miPuesto = (bv.completos.filter(function (x) { return x.c === cliente; })[0] || {}).p;
     m.innerHTML = '<div class="j-card' + (lleno ? ' j-gane' : '') + '">' +
-      (lleno ? '<div class="center"><div class="j-big">🎉</div><h2 style="margin:0">¡Completaste el bingo musical!</h2><p class="muted">Tu nombre ya está en la pantalla grande.</p></div>' : '<h2 style="margin:0 0 4px">🎵 Tu cartón</h2><p class="muted" style="margin:0 0 10px">' + (bv.estado === 'jugando' ? 'Cuando suene uno de tus temas, tocalo para marcarlo.' : (bv.estado === 'eleccion' ? 'Ya elegiste. En un ratito arranca la música.' : 'El bingo está en pausa.')) + '</p>') +
+      (lleno ? '<div class="center"><div class="j-big">🎉</div><h2 style="margin:0">¡Completaste el bingo musical!</h2>' + (miPuesto ? '<p style="font-size:22px;font-weight:800;margin:6px 0">' + miPuesto + 'º puesto</p>' : '') + '<p class="muted">Tu nombre ya está en la pantalla grande.</p></div>' : '<h2 style="margin:0 0 4px">🎵 Tu cartón</h2><p class="muted" style="margin:0 0 10px">' + (bv.estado === 'jugando' ? 'Cuando suene uno de tus temas, se marca solo. ¡Atento a la pantalla!' : (bv.estado === 'eleccion' ? 'Ya elegiste. En un ratito arranca la música.' : 'El bingo está en pausa.')) + '</p>') +
       (s && bv.estado === 'jugando' ? '<p class="bg-ahora">🔊 Suena: <b>' + esc(s.titulo) + '</b> — ' + esc(s.artista) + '</p>' : '') +
       '<div class="bg-carton">' + mio.map(function (id) {
         var t = temaLista(id) || [id, 'Tema', '', ''], ok = marcas.indexOf(id) >= 0;
-        return '<button type="button" class="bg-celda' + (ok ? ' ok' : '') + '" data-m="' + esc(id) + '"' + (ok || bv.estado !== 'jugando' ? ' disabled' : '') + '>' + (t[3] ? '<img src="' + esc(t[3]) + '" alt="">' : '') + '<b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small><i>' + (ok ? '✅' : '') + '</i></button>';
+        return '<button type="button" class="bg-celda' + (ok ? ' ok' : '') + '" disabled>' + (t[3] ? '<img src="' + esc(t[3]) + '" alt="">' : '') + '<b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small><i>' + (ok ? '✅' : '') + '</i></button>';
       }).join('') + '</div><p class="hint" style="margin:10px 0 0">Marcaste ' + marcas.length + ' de ' + mio.length + '</p></div>';
-    m.querySelectorAll('[data-m]').forEach(function (x) { x.onclick = function () {
-      x.disabled = true;
-      enviarAccion({ tipo: 'bingoMarcar', tema: x.dataset.m }).then(function (r) { if (!r.ok) { toast(esc(r.msg), 4000); x.disabled = false; } else if (navigator.vibrate) { try { navigator.vibrate(80); } catch (e) { } } });
-    }; });
   }
 
   function procesarAccion(a) {
@@ -3417,25 +3448,13 @@
   //  - puntaje:   cada jurado pone una nota del 1 al 10 a cada equipo; se promedia entre jurados
   var MODOS_PRUEBA = { resultado: '📏 Resultado medido', puestos: '🥇 Por puesto', puntaje: '⭐ Nota del 1 al 10' };
   // Juegos para los 3 equipos a la vez, de 4 a 6 jugadores por equipo, sin pileta
-  var PRUEBAS_DEFAULT = [
-    { id: 'pr1', nombre: '⚽ Fútbol a tres arcos', modo: 'resultado', unidad: 'goles', mayorGana: true, p1: 300, p2: 200, p3: 100, valor: 30,
-      reglas: 'Cancha en triángulo con 3 arcos chicos (conos) y una sola pelota. Cada equipo defiende su arco y ataca los otros dos. Dos tiempos de 5 minutos. Gana el que hace más goles.' },
-    { id: 'pr2', nombre: '🏐 Vóley de tres con pelota gigante', modo: 'resultado', unidad: 'pelotas caídas en su zona', mayorGana: false, p1: 300, p2: 200, p3: 100, valor: 30,
-      reglas: 'Cancha dividida en 3 zonas con sogas o cintas. Hay que pasar la pelota (o un globo gigante) a cualquiera de las otras zonas, con toques de vóley y hasta 3 toques por equipo. Si cae en tu zona, es un punto en contra. Gana el que menos pelotas deja caer.' },
-    { id: 'pr3', nombre: '🏀 Básquet: lluvia al balde', modo: 'resultado', unidad: 'pelotas adentro', mayorGana: true, p1: 300, p2: 200, p3: 100, valor: 30,
-      reglas: 'Un aro o un balde grande en el centro y cada equipo en una línea a la misma distancia, con pelotas de su color. Todos tiran a la vez hasta que se terminan las pelotas. Gana el color con más pelotas adentro.' },
-    { id: 'pr4', nombre: '🤾 Handball: quemado de tres', modo: 'puestos', unidad: '', mayorGana: true, p1: 300, p2: 200, p3: 100, valor: 30,
-      reglas: 'Quemado con pelotas blandas y los 3 equipos en la misma cancha. Si te pega la pelota sin que pique, salís. Si la atajás, sale el que la tiró. Gana el último equipo con jugadores en cancha; el segundo, el que quedó antes.' },
-    { id: 'pr5', nombre: '🎾 Tenis: limpiá tu campo', modo: 'resultado', unidad: 'pelotas en su campo', mayorGana: false, p1: 300, p2: 200, p3: 100, valor: 30,
-      reglas: 'Cancha dividida en 3 campos, con la misma cantidad de pelotas de tenis en cada uno. Al silbato, cada equipo tira pelotas a los campos rivales, con la mano o con raqueta. Al segundo silbato se frena todo. Gana el campo con menos pelotas.' },
-    { id: 'pr6', nombre: '🏉 Rugby: cinchada a tres puntas', modo: 'puestos', unidad: '', mayorGana: true, p1: 300, p2: 200, p3: 100, valor: 30,
-      reglas: 'Tres sogas atadas a un aro en el centro, una por equipo, y un banderín detrás de cada equipo. Como en un scrum, todos tiran a la vez: gana el que llega primero a su banderín. Al mejor de 3.' }
-  ];
+  // Los 3 juegos al aire libre: son los únicos que puntúan los jurados (nombre y reglas se completan en ⚖️ Jueces)
+  var PRUEBAS_DEFAULT = [1, 2, 3].map(function (n) { return { id: 'aj' + n, nombre: '🏃 Juego ' + n, modo: 'puestos', unidad: '', mayorGana: true, p1: 300, p2: 200, p3: 100, valor: 30, reglas: '' }; });
   function juecesCfg() {
     contenido.jueces = contenido.jueces || {};
     var j = contenido.jueces;
     if (!j.pin) { j.pin = String(1000 + Math.floor(Math.random() * 9000)); }
-    if (!j.pruebas || j.version !== 3) { j.pruebas = clone(PRUEBAS_DEFAULT); j.version = 3; }
+    if (!j.pruebas || j.version !== 4) { j.pruebas = clone(PRUEBAS_DEFAULT); j.version = 4; }
     j.pruebas.forEach(function (p) { if (!p.modo) p.modo = 'puestos'; if (p.valor == null) p.valor = 30; if (p.mayorGana == null) p.mayorGana = true; });
     return j;
   }
