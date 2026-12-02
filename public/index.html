@@ -713,7 +713,6 @@
     <button type="button" class="game-tab" data-tab="jueces">⚖️ Jueces</button>
     <button type="button" class="game-tab" data-tab="sorteo">🎟️ Sorteo</button>
     <button type="button" class="game-tab" data-tab="musica">🎵 Música</button>
-    <button type="button" class="game-tab" data-tab="tesoro">🔎 Tesoro</button>
   </div>
   <div class="sport-switcher-row" hidden>
     <span class="sport-switcher-label">Deporte del club:</span>
@@ -1113,6 +1112,7 @@
     Object.keys(G.resp || {}).forEach(function (k) { if (!G.resp[k]) delete G.resp[k]; });
     G.pedidos = G.pedidos || []; G.sorteo = G.sorteo || { ganadores: [] }; G.sorteo.ganadores = G.sorteo.ganadores || [];
     if (G.revelados == null) G.revelados = false;
+    G.qrActivo = false;   // sin búsqueda del tesoro en esta noche
     Object.keys(G.jugadores).forEach(function (c) { var j = G.jugadores[c]; if (!j.bot && !j.numero) j.numero = numeroLibre(); });
     repartirSinEquipo();
   }
@@ -2353,6 +2353,7 @@
 
   // ================= CONSOLA: render =================
   var tabActiva = lsGet('tab') || 'inicio';
+  if (tabActiva === 'tesoro' || tabActiva === 'inscripcion') tabActiva = 'inicio';
   var rondaVista = 0;           // ronda elegida en "Juego en vivo"
   var rondaEdit = 0;            // ronda elegida en "Preguntas"
   var editando = null;          // id del ítem que se está editando
@@ -2549,7 +2550,7 @@
         '<div class="stats-row"><div class="stat"><span class="stat-value">' + nResp + '</span><span class="stat-label">respond.</span></div><div class="progress-track"><div class="progress-fill" style="width:' + (total ? nResp / total * 100 : 0) + '%"></div></div><div class="stat"><span class="stat-value">' + total + '</span><span class="stat-label">jugadores</span></div></div>' +
         '<div class="controls"><button type="button" class="btn btn-gold full" id="cRevelar"' + (G.fase === 'pregunta' ? '' : ' disabled') + '>👁️ Revelar respuesta</button>' +
         '<button type="button" class="btn btn-amber" id="cRanking">📊 Ranking</button><button type="button" class="btn btn-ghost" id="cInicio">🏠 Cartelera</button>' +
-        '<button type="button" class="btn ' + (G.qrActivo ? 'btn-green' : 'btn-ghost') + '" id="cTesoro">🔎 Tesoro: ' + (G.qrActivo ? 'activo' : 'apagado') + '</button><button type="button" class="btn btn-red" id="cFin">🏆 Podio</button></div>' +
+        '<button type="button" class="btn btn-red" id="cFin">🏆 Podio</button></div>' +
         detalle + fotosHtml +
       '</div></section>' +
       '<section class="card"><div class="card-head"><h2>' + esc(rv.nombre) + (rv.doble ? ' <span class="badge x2">x2</span>' : '') + '</h2><p>' + (rv.tipo === 'desafios' ? 'Cada desafío queda abierto hasta que mostrás el ranking.' : 'Responde cada jugador. Se revela sola al terminar el tiempo o cuando respondieron todos.') + '</p></div>' +
@@ -2564,7 +2565,6 @@
     $('cRanking').onclick = function () { irA('ranking'); };
     $('cInicio').onclick = function () { irA('inicio'); };
     $('cFin').onclick = function () { irA('fin'); };
-    $('cTesoro').onclick = function () { G.qrActivo = !G.qrActivo; publicar(); };
     T.querySelectorAll('[data-ok]').forEach(function (b) { b.onclick = function () { aprobarFoto(b.dataset.ok, true); }; });
     T.querySelectorAll('[data-no]').forEach(function (b) { b.onclick = function () { aprobarFoto(b.dataset.no, false); }; });
     T.querySelectorAll('[data-foto]').forEach(function (img) {
