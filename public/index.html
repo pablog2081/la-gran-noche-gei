@@ -1616,6 +1616,19 @@
     r.ausente = true; so.premioActual = r.premio; so.actual = null; so.ruleta = null;
     publicar(); renderSorteo();
   }
+  // Arrancar el sorteo de cero: pide confirmar tres veces
+  var pasoCeroSorteo = 0;
+  var TEXTO_CERO_SORTEO = ['🔄 Arrancar el sorteo de cero', '⚠️ ¿Seguro? Se borran todos los ganadores (1 de 3)', '⚠️ ¿Seguro seguro? Los premios vuelven a la ruleta (2 de 3)', '🛑 Última: tocá para borrar el sorteo (3 de 3)'];
+  function htmlCeroSorteo() {
+    return '<div class="row-actions" style="justify-content:flex-end;margin:0 0 12px"><button type="button" class="btn ' + (pasoCeroSorteo ? 'btn-red' : 'btn-ghost') + '" id="sCero"' + (pasoCeroSorteo ? '' : ' style="color:var(--ink);border-color:var(--cell-border)"') + '>' + TEXTO_CERO_SORTEO[pasoCeroSorteo] + '</button>' +
+      (pasoCeroSorteo ? '<button type="button" class="btn-mini" id="sCeroNo">Cancelar</button>' : '') + '</div>';
+  }
+  var tCeroSorteo = null;
+  function clickCeroSorteo() {
+    clearTimeout(tCeroSorteo);
+    if (pasoCeroSorteo < 3) { pasoCeroSorteo++; tCeroSorteo = setTimeout(function () { pasoCeroSorteo = 0; renderSorteo(); }, 10000); renderSorteo(); return; }
+    pasoCeroSorteo = 0; reiniciarSorteo(); renderSorteo(); toast('🔄 Sorteo en cero: todos los premios vuelven a la ruleta.', 5000);
+  }
   function reiniciarSorteo() { G.sorteo = { ganadores: [], res: [] }; if (G.fase === 'sorteo') G.fase = 'inicio'; publicar(); }
   function vistaSorteo() {
     var so = sorteoEstado();
@@ -1635,7 +1648,7 @@
   function musicaCfg() {
     contenido.musica = contenido.musica || {};
     var m = contenido.musica;
-    if (!m.modo) m.modo = 'apagado';
+    m.modo = 'apagado';   // los jugadores ya no eligen temas: la música sale de la playlist del bingo
     if (!m.lista) m.lista = [];
     if (!m.porJugador) m.porJugador = 1;
     if (m.sinExplicitos == null) m.sinExplicitos = true;
@@ -2963,7 +2976,7 @@
     else if (ps.length) paso = '<div class="sorteo-paso"><b>✅ Ya se sortearon todos los premios</b><button type="button" class="btn-mini" id="sNumeroSuelto">🎡 Sortear un número sin premio</button></div>';
     else paso = '<div class="sorteo-paso"><span>Cargá los premios abajo. Mientras tanto podés sortear solo un número.</span><button type="button" class="btn btn-gold" id="sNumeroSuelto">🎡 Girar la ruleta de números</button></div>';
     $('tabSorteo').innerHTML =
-      '<section class="card"><div class="card-head"><h2>Sorteo con ruletas</h2><p>1) La ruleta de premios elige qué se sortea. 2) La ruleta de números elige al ganador y aparece su nombre. El premio principal se juega al final, sin ruleta de premios.</p></div>' +
+      htmlCeroSorteo() + '<section class="card"><div class="card-head"><h2>Sorteo con ruletas</h2><p>1) La ruleta de premios elige qué se sortea. 2) La ruleta de números elige al ganador y aparece su nombre. El premio principal se juega al final, sin ruleta de premios.</p></div>' +
       paso +
       '<div class="row-actions" style="justify-content:center;margin:12px 0 0">' +
         (ultimo && !ultimo.ausente && G.jugadores[ultimo.c] ? '<button type="button" class="btn-mini" id="sAusente">🙋 #' + G.jugadores[ultimo.c].numero + ' no está: sortear de nuevo ese premio</button>' : '') +
@@ -2979,7 +2992,7 @@
       }).join('') + '</div>' : '<p class="muted" style="margin:0 0 10px">Todavía no cargaste premios.</p>') +
       '<form id="fPremio" class="row-actions" style="margin:12px 0 0"><span class="field" style="flex:1;min-width:200px"><input type="text" id="inPremio" maxlength="40" placeholder="Nuevo premio (ej.: Camiseta oficial)"></span><button type="submit" class="btn btn-gold">＋ Agregar premio</button></form></section>' +
       (so.res.length ? '<section class="card"><div class="card-head"><h2>Ganadores</h2>' +
-        (confirmando === 'sorteo' ? '<span class="confirm-inline">¿Borrar los ganadores y empezar de nuevo? <button type="button" class="btn-mini danger" id="sResetOk">Sí</button><button type="button" class="btn-mini" id="sResetNo">No</button></span>' : '<button type="button" class="btn-mini" id="sReset">↺ Reiniciar sorteo</button>') + '</div>' +
+        '</div>' +
         '<ol class="sorteo-gan">' + so.res.map(function (r) { var j = G.jugadores[r.c]; return j ? '<li' + (r.ausente ? ' style="text-decoration:line-through;opacity:.5"' : '') + '><b>#' + j.numero + '</b> ' + esc(j.nombre) + (r.nombrePremio ? ' → ' + esc(r.nombrePremio) : '') + (r.ausente ? ' (no estaba)' : '') + '</li>' : ''; }).join('') + '</ol></section>' : '') +
       '<section class="card"><div class="card-head"><h2>Números (' + part.length + ')</h2></div>' +
       (part.length ? '<div class="inv-grid">' + part.map(function (x) { var g = so.ganadores.indexOf(x.c) >= 0; return '<div class="inv-row' + (g ? ' ok' : '') + '"><span class="est" style="min-width:3.2em;text-align:left">#' + x.j.numero + '</span><span class="nom">' + esc(x.j.nombre) + '</span>' + (g ? '<span>🏆</span>' : '') + '</div>'; }).join('') + '</div>' : '<p class="muted" style="margin:0">Cuando la gente entre desde el celular, aparece acá con su número.</p>') + '</section>';
@@ -2993,9 +3006,8 @@
     if ($('sAusente')) $('sAusente').onclick = bloquear(ganadorAusente);
     if ($('sVolver')) $('sVolver').onclick = function () { irA('inicio'); };
     if ($('sMostrar')) $('sMostrar').onclick = function () { irA('sorteo'); };
-    if ($('sReset')) $('sReset').onclick = function () { confirmando = 'sorteo'; renderSorteo(); };
-    if ($('sResetNo')) $('sResetNo').onclick = function () { confirmando = null; renderSorteo(); };
-    if ($('sResetOk')) $('sResetOk').onclick = function () { confirmando = null; reiniciarSorteo(); };
+    $('sCero').onclick = clickCeroSorteo;
+    if ($('sCeroNo')) $('sCeroNo').onclick = function () { clearTimeout(tCeroSorteo); pasoCeroSorteo = 0; renderSorteo(); };
     T.querySelectorAll('[data-pstar]').forEach(function (b) { b.onclick = function () { var id = b.dataset.pstar; premios().forEach(function (p) { p.principal = p.id === id ? !p.principal : false; }); guardarContenido(); renderSorteo(); }; });
     T.querySelectorAll('[data-pdelp]').forEach(function (b) { b.onclick = function () { contenido.premios = premios().filter(function (p) { return p.id !== b.dataset.pdelp; }); guardarContenido(); renderSorteo(); }; });
     if (tipeo != null) { $('inPremio').value = tipeo; $('inPremio').focus(); }
@@ -3014,7 +3026,7 @@
     var mc = musicaCfg();
     var conSp = spotify.conectado;
     var bloqueSp;
-    if (!spotify.configurado) bloqueSp = '<p class="muted" style="margin:0;line-height:1.5">Para conectar Spotify falta configurar el servidor (SPOTIFY_CLIENT_ID y SPOTIFY_CLIENT_SECRET en Render). Mientras tanto, los temas que elijan quedan anotados abajo y los pasás vos a mano.</p>';
+    if (!spotify.configurado) bloqueSp = '<p class="muted" style="margin:0;line-height:1.5">Para conectar Spotify falta configurar el servidor (las claves de Spotify en Render). Sin eso, el bingo y Descubrí el tema funcionan igual: en 🎶 Bingo marcás a mano el tema que suena.</p>';
     else if (!conSp) bloqueSp = '<p class="muted" style="margin:0 0 12px">Conectá la cuenta de Spotify del evento (tiene que ser Premium). Los temas que elijan se suman solos a la playlist.</p><button type="button" class="btn btn-green" id="spConectar">🟢 Conectar Spotify</button>';
     else bloqueSp = '<p style="margin:0 0 12px">✅ Conectado' + (spotify.usuario ? ' como <b>' + esc(spotify.usuario) + '</b>' : '') + ' <button type="button" class="btn-mini" id="spDesc">Desconectar</button></p>' +
       (spotify.playlist ? '<div class="sp-playlist"><span style="font-size:28px">🎶</span><div style="flex:1"><b>' + esc(spotify.playlist.nombre) + '</b><small>Acá se suman los temas que eligen</small></div>' + (spotify.playlist.url ? '<a class="btn-mini" href="' + esc(spotify.playlist.url) + '" target="_blank" rel="noopener" style="text-decoration:none">Abrir en Spotify</a>' : '') + '<button type="button" class="btn-mini" id="spCambiar">Cambiar</button></div>'
@@ -3036,6 +3048,11 @@
       '</section>' +
       '<section class="card"><div class="card-head"><h2 id="pedTitulo"></h2><button type="button" class="btn-mini" id="pedReintentar" hidden>↻ Reintentar los que faltan</button></div><div id="pedLista"></div></section>';
     var T = $('tabMusica');
+    // Solo queda la conexión con Spotify (sirve para el bingo musical y Descubrí el tema)
+    T.querySelectorAll('section.card').forEach(function (sec) { var h = sec.querySelector('h2'); sec.hidden = !(h && h.textContent === 'Spotify'); });
+    T.querySelectorAll('.sp-playlist, .sp-elegir').forEach(function (x) { x.hidden = true; });
+    var hs = Array.prototype.filter.call(T.querySelectorAll('section.card'), function (sec) { return !sec.hidden; })[0];
+    if (hs && !hs.querySelector('.sp-ayuda')) hs.querySelector('.card-head').insertAdjacentHTML('beforeend', '<p class="sp-ayuda">Conectá tu Spotify Premium (el que suena en la noche): así la pantalla del bingo muestra sola el tema que suena y Descubrí el tema toca la intro.</p>');
     T.querySelectorAll('input[name="mModo"]').forEach(function (r) { r.onchange = function () { mc.modo = r.value; guardarContenido(); publicar(); renderMusica(); }; });
     $('mPor').onchange = function () { mc.porJugador = Math.max(1, Math.min(5, parseInt(this.value, 10) || 1)); guardarContenido(); publicar(); };
     $('mExp').onchange = function () { mc.sinExplicitos = this.checked; guardarContenido(); publicar(); };
