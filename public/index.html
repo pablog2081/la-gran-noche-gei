@@ -708,7 +708,6 @@
     <button type="button" class="game-tab" data-tab="vivo">🧠 Juego en vivo</button>
     <button type="button" class="game-tab" data-tab="bingo">🎶 Bingo</button>
     <button type="button" class="game-tab" data-tab="preguntas">✏️ Preguntas</button>
-    <button type="button" class="game-tab" data-tab="inscripcion">📝 Inscripción</button>
     <button type="button" class="game-tab" data-tab="invitados">📋 Invitados</button>
     <button type="button" class="game-tab" data-tab="equipos">👥 Equipos</button>
     <button type="button" class="game-tab" data-tab="jueces">⚖️ Jueces</button>
@@ -1013,21 +1012,34 @@
   var DESCUBRI_DEFAULT = { id: 'descubri', nombre: '🎧 Descubrí el tema', tipo: 'preguntas', tiempo: 15, doble: false, ranking: true, items: [] };
   CONTENIDO_DEFAULT.rondas = RONDAS_ACTIVIDADES.filter(function (r) { return /^act-/.test(r.id); }).concat([clone(DESCUBRI_DEFAULT)]);
   // Premios del sorteo, de mejor a peor (el TV de 40" es el principal y se sortea al final)
+  // [nombre, archivo local (recorte de la foto de la caja), cantidad, principal, foto de Mercado Libre]
+  // Ordenados por precio de referencia en Mercado Libre (dic. 2026)
   var PREMIOS_GEI = [
-    ['Smart TV Kanji 40"', 'tv40', 1, true], ['Smart TV Kanji 32"', 'tv32', 1], ['Microondas Vitta', 'microondas', 1], ['Air fryer digital Suono 6,2 L', 'airfryer', 1],
-    ['Juguera Suono', 'juguera', 1], ['Aspiradora portátil MTL', 'aspiradora', 1], ['Parlante T&G TG649', 'parlante-tg649', 2], ['Pava eléctrica matera Kanji', 'pava', 1],
-    ['Parlante T&G TG693', 'parlante-tg693', 2], ['Parlante T&G TG697', 'parlante-tg697', 3], ['Donera Aitech', 'donera', 1], ['Minipimer Aitech', 'minipimer', 3],
-    ['Auriculares gamer Seisa', 'auriculares-gamer', 2], ['Auriculares inalámbricos', 'auriculares-tws', 3]
+    ['Smart TV Kanji 40"', 'tv40', 1, true, '629013-MLA115994907969_082026'], ['Smart TV Kanji 32"', 'tv32', 1, false, '666751-MLA106811130642_022026'],
+    ['Microondas Vitta', 'microondas', 1, false, '796744-MLA120891247083_112026'], ['Air fryer digital Suono 6,2 L', 'airfryer', 1], ['Juguera Suono', 'juguera', 1],
+    ['Donera Aitech', 'donera', 1, false, '605105-MLA121553445805_112026'], ['Aspiradora portátil MTL', 'aspiradora', 1],
+    ['Minipimer Aitech', 'minipimer', 3, false, '801693-MLA105654952756_012026'], ['Pava eléctrica matera Kanji', 'pava', 1, false, '958992-MLA118603219802_102026'],
+    ['Parlante T&G TG649', 'parlante-tg649', 2, false, '650195-MLA121496846555_112026'], ['Parlante T&G TG693', 'parlante-tg693', 2], ['Parlante T&G TG697', 'parlante-tg697', 3],
+    ['Auriculares gamer Seisa', 'auriculares-gamer', 2, false, '727351-MLU76161000307_052024'], ['Auriculares inalámbricos', 'auriculares-tws', 3, false, '747578-MLA119929938727_102026']
   ];
   function premiosGei() {
     var out = [];
-    PREMIOS_GEI.forEach(function (p) { for (var i = 0; i < p[2]; i++) out.push({ id: 'pg-' + p[1] + '-' + (i + 1), nombre: p[0], img: '/premios/' + p[1] + '.jpg', principal: !!p[3] }); });
+    PREMIOS_GEI.forEach(function (p) {
+      var local = '/premios/' + p[1] + '.jpg', web = p[4] ? 'https://http2.mlstatic.com/D_NQ_NP_2X_' + p[4] + '-F.webp' : '';
+      for (var i = 0; i < p[2]; i++) out.push({ id: 'pg-' + p[1] + '-' + (i + 1), nombre: p[0], img: web || local, alt: local, principal: !!p[3] });
+    });
     return out;
   }
+  // Si una foto de internet no carga, se usa la de respaldo
+  document.addEventListener('error', function (ev) {
+    var im = ev.target; if (!im || im.tagName !== 'IMG' || !/mlstatic\.com/.test(im.src)) return;
+    var m = /D_NQ_NP_2X_([\w-]+)-F\.webp/.exec(im.src), p = m && PREMIOS_GEI.filter(function (x) { return x[4] === m[1]; })[0];
+    if (p) im.src = '/premios/' + p[1] + '.jpg';
+  }, true);
   CONTENIDO_DEFAULT.premios = premiosGei();
   puntajeSugerido(CONTENIDO_DEFAULT);
   var CAMBIOS_V6 = {"abasquet1": {"texto": "En el básquet argentino, ¿cuántos minutos (tiempos muertos) puede pedir cada equipo por partido, sin contar el suplementario?", "opciones": ["4", "5", "6", "8"], "correcta": 1, "dato": "Son 2 en la primera mitad y 3 en la segunda."}, "abasquet2": {"texto": "Desde que tiene la posesión de la pelota, ¿cuántos segundos tiene un equipo para pasar la mitad de la cancha?", "opciones": ["5", "8", "10", "12"], "correcta": 1, "dato": ""}, "afutbol1": {"texto": "¿Cuántas categorías tiene compitiendo en baby fútbol el Club GEI?", "opciones": ["4", "5", "6", "8"], "correcta": 2, "dato": ""}, "afutbol2": {"texto": "¿Cuánto dura un tiempo en baby fútbol?", "opciones": ["10 minutos", "15 minutos", "20 minutos", "25 minutos"], "correcta": 1, "dato": ""}, "ahockeyso2": {"texto": "¿Quién fue la referente absoluta de Las Leonas?", "opciones": ["Carla Rebecchi", "Delfina Merino", "Luciana Aymar", "Agustina Albertarrio"], "correcta": 2, "dato": "Fue elegida 8 veces la mejor jugadora del mundo."}, "arugby2": {"texto": "¿Cómo se llamaba el jugador de Los Pumas que fue figura y capitán desde 1977?", "opciones": ["Agustín Pichot", "Hugo Porta", "Felipe Contepomi", "Juan Martín Hernández"], "correcta": 1, "dato": ""}};
-  CONTENIDO_DEFAULT.version = 8;
+  CONTENIDO_DEFAULT.version = 9;
   var contenido = lsGet('contenido') || clone(CONTENIDO_DEFAULT);
   var G = lsGet('estado') || estadoInicial();
   // El escudo del GEI pasó a ser el predeterminado: se aplica una vez en las consolas que ya tenían otro guardado
@@ -1059,7 +1071,9 @@
       c.rondas = c.rondas.filter(function (r) { return /^act-/.test(r.id); }).concat([desc]);
       c.premios = premiosGei();
     }
-    c.version = 8;
+    // v9: premios ordenados por precio y con fotos de Mercado Libre
+    if ((c.version || 1) < 9) c.premios = premiosGei();
+    c.version = 9;
     return c;
   }
   contenido = migrarContenido(contenido); lsSet('contenido', contenido);
@@ -1940,6 +1954,12 @@
   }
 
   // --- Consola: pestaña 🎶 Bingo ---
+  function dejarEnCero() {
+    (G.pedidos || []).forEach(function (p) { if (p.estado === 'ok' && spotify.conectado) socket.emit('spotifyQuitar', { uri: p.uri }); });
+    clearInterval(timerSonando); ultimoChequeo = '';
+    var keep = { club: G.club, buffet: G.buffet, precios: G.precios, segundos: G.segundos, rev: G.rev };
+    G = estadoInicial(); Object.assign(G, keep); normalizarEstado(); token++; publicar(); renderBingo();
+  }
   function juegosCargados() { var pr = juecesCfg().pruebas, ja = G.juezAplicado || {}; return pr.filter(function (p) { return ja[p.id]; }).length + ' de ' + pr.length + ' juegos cargados por los jueces'; }
   function renderBingo() {
     if (role !== 'control' || tabActiva !== 'bingo') return;
@@ -1969,6 +1989,7 @@
           paso(6, 'Develar los equipos', '<button type="button" class="btn btn-gold" id="bDevelar">🎭 Develar equipos</button>') +
           paso(7, 'Tabla final con los 3 juegos al aire libre<small>' + juegosCargados() + '</small>', '<button type="button" class="btn btn-gold" id="bFinal">🏆 Tabla final</button>') +
           paso(8, 'Podio de campeones', '<button type="button" class="btn btn-red" id="bPodio">🥇 Podio</button>') +
+          paso('🧹', 'Dejar todo en cero (después de una prueba)<small>Borra jugadores, puntos, bingo, jueces y sorteo. Quedan los invitados, las preguntas, la playlist y los premios.</small>', '<button type="button" class="btn btn-ghost" id="bCero" style="color:var(--ink);border-color:var(--cell-border)">🧹 Dejar en cero</button>') +
         '</div>' +
         '<div class="inline-row" style="margin:14px 0 0;flex-wrap:wrap;gap:12px"><label><input type="checkbox" id="bAuto"' + (b.auto ? ' checked' : '') + '> Detectar solo lo que suena en Spotify</label><span class="muted" style="font-size:13px" id="bChequeo">' + esc(ultimoChequeo) + '</span></div>' +
         (son ? '<div class="sp-playlist" style="margin-top:12px">' + (son.img ? '<img src="' + esc(son.img) + '" alt="" style="width:56px;height:56px;border-radius:8px">' : '<span style="font-size:28px">🎵</span>') + '<div style="flex:1"><small class="muted">Sonando en pantalla</small><br><b>' + esc(son.titulo) + '</b> — ' + esc(son.artista) + '</div></div>' : '') +
@@ -2001,6 +2022,10 @@
     $('bResultados').onclick = function () { mostrarResultados('parcial'); };
     $('bFinal').onclick = function () { var falta = juecesCfg().pruebas.filter(function (pr) { return !(G.juezAplicado || {})[pr.id]; }); if (falta.length && !confirm('Todavía no se cargó: ' + falta.map(function (p) { return p.nombre; }).join(', ') + '. ¿Mostrar igual?')) return; mostrarResultados('final'); };
     $('bPodio').onclick = function () { irA('fin'); };
+    $('bCero').onclick = function () {
+      if (!confirm('¿Borrar todo lo jugado y sorteado (jugadores, puntos, bingo, jueces y sorteo)? Los invitados, preguntas, playlist y premios quedan.')) return;
+      dejarEnCero(); toast('🧹 Listo: todo en cero para arrancar de nuevo.', 5000);
+    };
     $('bDevelar').onclick = function () { if (confirm('¿Develar los equipos en la pantalla?')) develarEquipos(); };
     $('bAuto').onchange = function () { b.auto = this.checked; guardarContenido(); vigilarSonando(); };
     $('bNDesc').onchange = function () { b.nDescubri = Math.max(3, Math.min(30, parseInt(this.value, 10) || 10)); guardarContenido(); };
@@ -2086,7 +2111,7 @@
       '<div class="bg-carton">' + mio.map(function (id) {
         var t = temaLista(id) || [id, 'Tema', '', ''], ok = marcas.indexOf(id) >= 0;
         return '<button type="button" class="bg-celda' + (ok ? ' ok' : '') + '" disabled>' + (t[3] ? '<img src="' + esc(t[3]) + '" alt="">' : '') + '<b>' + esc(t[1]) + '</b><small>' + esc(t[2]) + '</small><i>' + (ok ? '✅' : '') + '</i></button>';
-      }).join('') + '</div><p class="hint" style="margin:10px 0 0">Marcaste ' + marcas.length + ' de ' + mio.length + '</p></div>';
+      }).join('') + '</div><p class="hint" style="margin:10px 0 0">Ya sonaron ' + marcas.length + ' de tus ' + mio.length + ' temas</p></div>';
   }
 
   function procesarAccion(a) {
