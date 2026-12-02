@@ -1015,12 +1015,12 @@
   // [nombre, archivo local (recorte de la foto de la caja), cantidad, principal, foto de Mercado Libre]
   // Ordenados por precio de referencia en Mercado Libre (dic. 2026)
   var PREMIOS_GEI = [
-    ['Smart TV Kanji 40"', 'tv40', 1, true, '629013-MLA115994907969_082026'], ['Smart TV Kanji 32"', 'tv32', 1, false, '666751-MLA106811130642_022026'],
-    ['Microondas Vitta', 'microondas', 1, false, '796744-MLA120891247083_112026'], ['Air fryer digital Suono 6,2 L', 'airfryer', 1], ['Juguera Suono', 'juguera', 1],
-    ['Donera Aitech', 'donera', 1, false, '605105-MLA121553445805_112026'], ['Aspiradora portátil MTL', 'aspiradora', 1],
-    ['Minipimer Aitech', 'minipimer', 3, false, '801693-MLA105654952756_012026'], ['Pava eléctrica matera Kanji', 'pava', 1, false, '958992-MLA118603219802_102026'],
-    ['Parlante T&G TG649', 'parlante-tg649', 2, false, '650195-MLA121496846555_112026'], ['Parlante T&G TG693', 'parlante-tg693', 2], ['Parlante T&G TG697', 'parlante-tg697', 3],
-    ['Auriculares gamer Seisa', 'auriculares-gamer', 2, false, '727351-MLU76161000307_052024'], ['Auriculares inalámbricos', 'auriculares-tws', 3, false, '747578-MLA119929938727_102026']
+    ['Smart TV 40"', 'tv40', 1, true, '629013-MLA115994907969_082026'], ['Smart TV 32"', 'tv32', 1, false, '666751-MLA106811130642_022026'],
+    ['Microondas', 'microondas', 1, false, '796744-MLA120891247083_112026'], ['Freidora de aire digital 6,2 L', 'airfryer', 1], ['Juguera eléctrica', 'juguera', 1],
+    ['Donera eléctrica', 'donera', 1, false, '605105-MLA121553445805_112026'], ['Aspiradora portátil', 'aspiradora', 1],
+    ['Minipimer', 'minipimer', 3, false, '801693-MLA105654952756_012026'], ['Pava eléctrica matera', 'pava', 1, false, '958992-MLA118603219802_102026'],
+    ['Parlante Bluetooth grande', 'parlante-tg649', 2, false, '650195-MLA121496846555_112026'], ['Parlante Bluetooth con luces', 'parlante-tg693', 2], ['Parlante Bluetooth mini', 'parlante-tg697', 3],
+    ['Auriculares gamer con micrófono', 'auriculares-gamer', 2, false, '727351-MLU76161000307_052024'], ['Auriculares inalámbricos Bluetooth', 'auriculares-tws', 3, false, '747578-MLA119929938727_102026']
   ];
   function premiosGei() {
     var out = [];
@@ -1039,7 +1039,7 @@
   CONTENIDO_DEFAULT.premios = premiosGei();
   puntajeSugerido(CONTENIDO_DEFAULT);
   var CAMBIOS_V6 = {"abasquet1": {"texto": "En el básquet argentino, ¿cuántos minutos (tiempos muertos) puede pedir cada equipo por partido, sin contar el suplementario?", "opciones": ["4", "5", "6", "8"], "correcta": 1, "dato": "Son 2 en la primera mitad y 3 en la segunda."}, "abasquet2": {"texto": "Desde que tiene la posesión de la pelota, ¿cuántos segundos tiene un equipo para pasar la mitad de la cancha?", "opciones": ["5", "8", "10", "12"], "correcta": 1, "dato": ""}, "afutbol1": {"texto": "¿Cuántas categorías tiene compitiendo en baby fútbol el Club GEI?", "opciones": ["4", "5", "6", "8"], "correcta": 2, "dato": ""}, "afutbol2": {"texto": "¿Cuánto dura un tiempo en baby fútbol?", "opciones": ["10 minutos", "15 minutos", "20 minutos", "25 minutos"], "correcta": 1, "dato": ""}, "ahockeyso2": {"texto": "¿Quién fue la referente absoluta de Las Leonas?", "opciones": ["Carla Rebecchi", "Delfina Merino", "Luciana Aymar", "Agustina Albertarrio"], "correcta": 2, "dato": "Fue elegida 8 veces la mejor jugadora del mundo."}, "arugby2": {"texto": "¿Cómo se llamaba el jugador de Los Pumas que fue figura y capitán desde 1977?", "opciones": ["Agustín Pichot", "Hugo Porta", "Felipe Contepomi", "Juan Martín Hernández"], "correcta": 1, "dato": ""}};
-  CONTENIDO_DEFAULT.version = 9;
+  CONTENIDO_DEFAULT.version = 10;
   var contenido = lsGet('contenido') || clone(CONTENIDO_DEFAULT);
   var G = lsGet('estado') || estadoInicial();
   // El escudo del GEI pasó a ser el predeterminado: se aplica una vez en las consolas que ya tenían otro guardado
@@ -1072,8 +1072,8 @@
       c.premios = premiosGei();
     }
     // v9: premios ordenados por precio y con fotos de Mercado Libre
-    if ((c.version || 1) < 9) c.premios = premiosGei();
-    c.version = 9;
+    if ((c.version || 1) < 10) c.premios = premiosGei();   // v10: premios sin marcas
+    c.version = 10;
     return c;
   }
   contenido = migrarContenido(contenido); lsSet('contenido', contenido);
