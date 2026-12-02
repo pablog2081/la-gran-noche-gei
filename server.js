@@ -178,7 +178,7 @@ app.get('/spotify/conectar', (req, res) => {
   estados.set(state, base); setTimeout(() => estados.delete(state), 10 * 60000);
   res.redirect('https://accounts.spotify.com/authorize?' + new URLSearchParams({
     response_type: 'code', client_id: SPOTIFY_ID, state,
-    scope: 'playlist-modify-public playlist-modify-private', redirect_uri: base + '/spotify/callback'
+    scope: 'playlist-modify-public playlist-modify-private playlist-read-private playlist-read-collaborative user-read-playback-state user-modify-playback-state user-read-currently-playing', redirect_uri: base + '/spotify/callback'
   }));
 });
 app.get('/spotify/callback', async (req, res) => {
@@ -396,6 +396,105 @@ io.on('connection', socket => {
     try { await spApi('DELETE', '/playlists/' + sp.playlist.id + '/items', { items: [{ uri: m.uri }] }); fin({ ok: true }); }
     catch (e) { fin({ ok: false, msg: e.message }); }
   });
+  // ---- Bingo musical y Descubrí el tema ----
+  const datoTema = t => {
+    const imgs = (t.album && t.album.images) || [];
+    return { uri: t.uri, titulo: t.name, artista: (t.artists || []).map(a => a.name).join(', '), disco: (t.album && t.album.name) || '',
+      img: imgs.length ? (imgs[1] || imgs[0]).url : '', anio: String((t.album && t.album.release_date) || '').slice(0, 4), dur: t.duration_ms || 0 };
+  };
+  // Lee todos los temas de una playlist. Spotify solo deja leerla por la API si es tuya o colaborativa;
+  // si no, se toma la lista de la página pública de la playlist.
+  async function leerPlaylistPublica(id) {
+    const r = await fetch('https://open.spotify.com/embed/playlist/' + id, { headers: { 'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'es' } });
+    const html = await r.text();
+    const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(html);
+    if (!m) throw new Error('No se pudo leer la playlist.');
+    const ent = (((JSON.parse(m[1]).props || {}).pageProps || {}).state || {}).data || {};
+    const e = ent.entity || {};
+    const temas = (e.trackList || []).filter(t => ID_TEMA.test(t.uri || '')).map(t => ({ uri: t.uri, titulo: t.title || '', artista: String(t.subtitle || '').replace(/ /g, ' '), disco: '', img: '', anio: '', dur: t.duration || 0, prev: (t.audioPreview && t.audioPreview.url) || '' }));
+    return { nombre: e.name || e.title || 'Playlist', temas };
+  }
+  socket.on('spotifyLeerPlaylist', async (link, cb) => {
+    const fin = soloAdmin(cb); if (!fin) return;
+    const m = /playlist[/:]([A-Za-z0-9]{22})/.exec(String(link || '')) || /^([A-Za-z0-9]{22})$/.exec(String(link || '').trim());
+    if (!m) return fin({ ok: false, msg: 'Pegá el link de la playlist (Compartir → Copiar enlace).' });
+    const id = m[1];
+    let nombre = '', temas = [], aviso = '';
+    if (sp.refresh) {
+      try {
+        const pl = await spApi('GET', '/playlists/' + id + '?fields=name');
+        nombre = pl.name || '';
+        let url = '/playlists/' + id + '/items?limit=50';
+        for (let i = 0; url && i < 40; i++) {
+          const d = await spApi('GET', url.replace('https://api.spotify.com/v1', ''));
+          (d.items || []).forEach(x => { const t = x.item || x.track; if (t && t.type === 'track' && ID_TEMA.test(t.uri || '')) temas.push(datoTema(t)); });
+          url = d.next || '';
+        }
+      } catch (e) { temas = []; aviso = e.message; }
+    }
+    if (!temas.length) {
+      try { const p = await leerPlaylistPublica(id); nombre = nombre || p.nombre; temas = p.temas; }
+      catch (e) { return fin({ ok: false, msg: 'No pude leer la playlist. ' + (aviso || e.message) }); }
+    }
+    // Fragmentos de 30 s de la página pública (sirven si Spotify no se puede controlar)
+    if (temas.length && !temas.some(t => t.prev)) { try { const p = await leerPlaylistPublica(id); const pv = {}; p.temas.forEach(t => { pv[t.uri] = t.prev; }); temas.forEach(t => { t.prev = pv[t.uri] || ''; }); } catch (e) { } }
+    // Disco y tapa de cada tema
+    for (const t of temas) {
+      if (t.disco && t.img) continue;
+      try {
+        if (sp.refresh) Object.assign(t, datoTema(await spApi('GET', '/tracks/' + t.uri.split(':')[2])), { prev: t.prev });
+        else { const o = await (await fetch('https://open.spotify.com/oembed?url=' + encodeURIComponent(t.uri))).json(); t.img = o.thumbnail_url || ''; }
+      } catch (e) { }
+    }
+    const vistos = new Set(), clave = t => (t.titulo + '|' + t.artista).toLowerCase();
+    temas = temas.filter(t => !vistos.has(t.uri) && !vistos.has(clave(t)) && vistos.add(t.uri) && vistos.add(clave(t)));
+    if (!temas.length) return fin({ ok: false, msg: 'La playlist está vacía o no se pudo leer.' });
+    fin({ ok: true, id, nombre, url: 'https://open.spotify.com/playlist/' + id, temas });
+  });
+  // Completa disco y tapa de un tema (cuando la lista vino de la página pública)
+  socket.on('spotifyTema', async (uri, cb) => {
+    const fin = soloAdmin(cb); if (!fin) return;
+    if (!ID_TEMA.test(uri || '') || !sp.refresh) return fin({ ok: false });
+    try { fin({ ok: true, tema: datoTema(await spApi('GET', '/tracks/' + uri.split(':')[2])) }); } catch (e) { fin({ ok: false, msg: e.message }); }
+  });
+  const msgPlayer = e => e.status === 404 ? 'No hay ningún Spotify abierto: abrí Spotify en la compu del sonido y poné play una vez.' :
+    (e.status === 403 || e.status === 401 ? 'Spotify no dio permiso: tocá “Desconectar” y volvé a conectar Spotify en la pestaña Música (hace falta Premium).' : e.message);
+  // Qué está sonando ahora en el Spotify de la noche
+  socket.on('spotifySonando', async (_, cb) => {
+    const fin = soloAdmin(cb); if (!fin) return;
+    if (!sp.refresh) return fin({ ok: false, msg: 'Spotify no está conectado.' });
+    try {
+      const d = await spApi('GET', '/me/player/currently-playing');
+      const t = d && d.item;
+      fin({ ok: true, sonando: !!(d && d.is_playing), tema: t && t.type === 'track' ? datoTema(t) : null });
+    } catch (e) { fin({ ok: false, msg: msgPlayer(e) }); }
+  });
+  // Descubrí el tema: suena el principio del tema unos segundos y se pausa
+  let pausaClip = null;
+  socket.on('spotifyClip', async (m, cb) => {
+    const fin = soloAdmin(cb); if (!fin) return;
+    if (!m || !ID_TEMA.test(m.uri || '')) return fin({ ok: false, msg: 'Tema inválido.' });
+    const ms = Math.max(500, Math.min(10000, Number(m.ms) || 2000));
+    clearTimeout(pausaClip);
+    try {
+      await spApi('PUT', '/me/player/play', { uris: [m.uri], position_ms: Math.max(0, Number(m.desde) || 0) });
+      pausaClip = setTimeout(() => { spApi('PUT', '/me/player/pause').catch(() => {}); }, ms + 250);
+      fin({ ok: true });
+    } catch (e) { fin({ ok: false, msg: msgPlayer(e) }); }
+  });
+  // Vuelve a poner la playlist de la noche (en aleatorio), o pausa
+  socket.on('spotifyPlaylistPlay', async (m, cb) => {
+    const fin = soloAdmin(cb); if (!fin) return;
+    clearTimeout(pausaClip);
+    try {
+      if (m && m.pausa) { await spApi('PUT', '/me/player/pause'); return fin({ ok: true }); }
+      if (!m || !/^[A-Za-z0-9]{22}$/.test(m.id || '')) return fin({ ok: false, msg: 'Falta la playlist.' });
+      await spApi('PUT', '/me/player/shuffle?state=true').catch(() => {});
+      await spApi('PUT', '/me/player/play', { context_uri: 'spotify:playlist:' + m.id });
+      fin({ ok: true });
+    } catch (e) { fin({ ok: false, msg: msgPlayer(e) }); }
+  });
+
   // Búsqueda: la usan los celulares (y la consola para armar la lista)
   let ultimaBusqueda = 0;
   socket.on('spotifyBuscar', async (q, cb) => {
