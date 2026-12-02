@@ -557,8 +557,8 @@
   #rlRueda { transform-origin: 50% 50%; will-change: transform; }
   .rl-flecha { position: absolute; top: -1.2vh; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 2.4vh solid transparent; border-right: 2.4vh solid transparent; border-top: 4.6vh solid var(--gold-bright); z-index: 2; filter: drop-shadow(0 .4vh .6vh rgba(0,0,0,.5)); }
   .rl-lado { text-align: center; display: flex; flex-direction: column; gap: 2vh; min-width: 0; }
-  .rl-foto { display: block; max-height: 26vh; max-width: 90%; margin: 1vh auto; border-radius: 1.6vh; background: #fff; box-shadow: 0 1vh 3vh rgba(0,0,0,.35); object-fit: contain; }
-  .rl-principal .rl-foto { max-height: 30vh; max-width: 70%; }
+  .rl-foto { display: block; width: 40vh; height: 28vh; max-width: 100%; box-sizing: border-box; padding: 1.2vh; margin: 1vh auto; align-self: center; border-radius: 1.6vh; background: #fff; box-shadow: 0 1vh 3vh rgba(0,0,0,.35); object-fit: contain; object-position: center; flex: none; }
+  .rl-principal .rl-foto { width: 34vh; height: 26vh; }
   .rl-mini { height: 6vh; width: 6vh; object-fit: contain; border-radius: 1vh; background: #fff; vertical-align: middle; margin-right: 1vw; }
   /* Bingo musical */
   .bg-felt { gap: 2.4vh; }
@@ -1583,6 +1583,8 @@
     var so = sorteoEstado();
     var pend = premiosPendientes();
     if (!pend.length) { toast('No quedan premios para la ruleta.' + (premioPrincipal() && !premioSorteado(premioPrincipal().id) ? ' Falta el premio principal.' : '')); return; }
+    // Si queda un solo premio (antes del principal), no hace falta girar la ruleta
+    if (pend.length === 1) { so.premioActual = pend[0].id; so.ruleta = null; so.actual = null; so.principal = Date.now(); irA('sorteo'); return; }
     var idx = Math.floor(Math.random() * pend.length);
     so.premioActual = pend[idx].id;
     so.ruleta = { tipo: 'premio', t: Date.now() + 800, items: pend.map(function (p) { return p.nombre; }), imgs: pend.map(function (p) { return p.img || ''; }), idx: idx, vueltas: 5 + Math.floor(Math.random() * 3) };
@@ -2971,7 +2973,7 @@
     var esperandoNumero = pa && !premioSorteado(pa.id);
     var paso;
     if (esperandoNumero) paso = '<div class="sorteo-paso"><span>Premio en juego</span><b>' + (pa.principal ? '🏆 ' : '🎁 ') + esc(pa.nombre) + '</b><button type="button" class="btn btn-gold" id="sNumero" style="font-size:18px;padding:14px 24px">🎡 Girar la ruleta de números</button></div>';
-    else if (pend.length) paso = '<div class="sorteo-paso"><span>Quedan ' + pend.length + ' premio' + (pend.length > 1 ? 's' : '') + ' en la ruleta' + (pp && !premioSorteado(pp.id) ? ' (y el principal al final)' : '') + '</span><button type="button" class="btn btn-gold" id="sPremio" style="font-size:18px;padding:14px 24px">🎡 Girar la ruleta de premios</button></div>';
+    else if (pend.length) paso = '<div class="sorteo-paso"><span>Quedan ' + pend.length + ' premio' + (pend.length > 1 ? 's' : '') + ' en la ruleta' + (pp && !premioSorteado(pp.id) ? ' (y el principal al final)' : '') + '</span><button type="button" class="btn btn-gold" id="sPremio" style="font-size:18px;padding:14px 24px">' + (pend.length === 1 ? '🎁 Mostrar el último premio' : '🎡 Girar la ruleta de premios') + '</button></div>';
     else if (pp && !premioSorteado(pp.id)) paso = '<div class="sorteo-paso"><span>¡Llegó el momento!</span><b>🏆 ' + esc(pp.nombre) + '</b><button type="button" class="btn btn-gold" id="sPrincipal" style="font-size:18px;padding:14px 24px">🏆 Jugar el premio principal</button></div>';
     else if (ps.length) paso = '<div class="sorteo-paso"><b>✅ Ya se sortearon todos los premios</b><button type="button" class="btn-mini" id="sNumeroSuelto">🎡 Sortear un número sin premio</button></div>';
     else paso = '<div class="sorteo-paso"><span>Cargá los premios abajo. Mientras tanto podés sortear solo un número.</span><button type="button" class="btn btn-gold" id="sNumeroSuelto">🎡 Girar la ruleta de números</button></div>';
@@ -3378,7 +3380,7 @@
   }
   function htmlSorteo(so) {
     var rl = so.ruleta;
-    var titulo = !rl ? (so.principal ? '🏆 El premio principal' : '🎟️ Sorteo') : (rl.tipo === 'premio' ? '🎁 Ruleta de premios' : '🎟️ Ruleta de números');
+    var titulo = !rl ? (so.principal ? '🏆 El premio principal' : (so.premio ? '🎁 El último premio antes del principal' : '🎟️ Sorteo')) : (rl.tipo === 'premio' ? '🎁 Ruleta de premios' : '🎟️ Ruleta de números');
     var izq;
     if (rl) izq = '<div class="rl-caja"><div class="rl-flecha"></div>' + svgRuleta(rl.items) + '</div>';
     else izq = '<div class="rl-principal">' + (so.img ? '<img class="rl-foto" src="' + esc(so.img) + '" alt="">' : '<span>🏆</span>') + '<b>' + esc(so.premio || '¡Sorteo!') + '</b></div>';
@@ -3388,6 +3390,7 @@
   }
   function pintarListaSorteo(so, ocultarActual) {
     var box = $('rlLista'); if (!box) return;
+    box.innerHTML = ''; return;   // en pantalla solo se muestra el ganador del momento
     var l = so.lista.filter(function (x, i) { return !(ocultarActual && i === 0 && x.num === so.num); });
     box.innerHTML = l.length ? '<p>Ganadores</p>' + l.slice(0, 7).map(function (x) { return '<div><b>#' + x.num + ' ' + esc(x.nombre) + '</b>' + (x.premio ? '<span>' + esc(x.premio) + '</span>' : '') + '</div>'; }).join('') : '';
   }
@@ -3395,7 +3398,7 @@
     cancelAnimationFrame(rafRuleta); clearTimeout(tRuleta);
     var rl = so.ruleta, res = $('rlRes');
     if (!rl) {
-      res.innerHTML = so.principal ? '<p class="rl-espera">¡Ahora gira la ruleta de números!</p>' : '';
+      res.innerHTML = so.premio ? '<p class="rl-espera">¡Ahora gira la ruleta de números!</p>' : '';
       pintarListaSorteo(so, false); return;
     }
     var rueda = $('rlRueda'), fin = anguloFinal(rl), resta = rl.t + DUR_RULETA - ahora();
