@@ -1086,7 +1086,8 @@
     ['Donera eléctrica', 'donera', 1, false, '605105-MLA121553445805_112026'], ['Aspiradora portátil', 'aspiradora', 1],
     ['Tostadora eléctrica', 'tostadora', 1, false, '703519-MLA99993467491_112025'], ['Minipimer', 'minipimer', 3, false, '801693-MLA105654952756_012026'], ['Pava eléctrica matera', 'pava', 1, false, '958992-MLA118603219802_102026'],
     ['Parlante Bluetooth grande', 'parlante-tg649', 2, false, '650195-MLA121496846555_112026'], ['Parlante Bluetooth con luces', 'parlante-tg693', 3], ['Parlante Bluetooth mini', 'parlante-tg697', 3],
-    ['Auriculares gamer con micrófono', 'auriculares-gamer', 2, false, '727351-MLU76161000307_052024'], ['Auriculares inalámbricos Bluetooth', 'auriculares-tws', 3, false, '747578-MLA119929938727_102026']
+    ['Auriculares gamer con micrófono', 'auriculares-gamer', 2, false, '727351-MLU76161000307_052024'], ['Auriculares inalámbricos Bluetooth', 'auriculares-tws', 3, false, '747578-MLA119929938727_102026'],
+    ['Voucher para una cena en DICHA', 'voucher-dicha', 15]
   ];
   function premiosGei() {
     var out = [];
@@ -1174,7 +1175,11 @@
       var rg = c.reglasS; if (rg && rg.D && rg.D.indexOf('Tostadora eléctrica') < 0) rg.D.push('Tostadora eléctrica');
       if (rg && rg.D) rg.D = rg.D.filter(function (n) { return n !== 'Freidora de aire digital 10 L con ventana'; });
     }
-    c.version = 17;
+    // v18: 15 vouchers para una cena en DICHA (con el logo de Dicha)
+    if ((c.version || 1) < 18 && c.premios) {
+      for (var v = 1; v <= 15; v++) if (!c.premios.some(function (x) { return x.id === 'pg-voucher-dicha-' + v; })) c.premios.push({ id: 'pg-voucher-dicha-' + v, nombre: 'Voucher para una cena en DICHA', img: '/premios/voucher-dicha.jpg', alt: '/premios/voucher-dicha.jpg', principal: false });
+    }
+    c.version = 18;
     return c;
   }
   contenido = migrarContenido(contenido); lsSet('contenido', contenido);
@@ -1773,7 +1778,7 @@
     return function (c) { var j = G.jugadores[c]; return (j && extra[j.equipoId]) || 1; };
   }
   function grupoDe(c) { var j = G.jugadores[c]; if (!j) return ''; if (j.grupoS) return j.grupoS; var inv = j.invitado && invitados().filter(function (x) { return x.id === j.invitado; })[0]; return inv && inv.grupoS || ''; }
-  var DICHA_NO = ['Freidora de aire digital 6,2 L', 'Freidora de aire digital 10 L con ventana', 'Microondas', 'Smart TV 32"'];
+  var DICHA_NO = ['Voucher para una cena en DICHA', 'Freidora de aire digital 6,2 L', 'Freidora de aire digital 10 L con ventana', 'Microondas', 'Smart TV 32"'];
   function reglasSorteo() { return contenido.reglasS = contenido.reglasS || {}; }
   function puedeLlevar(c, pr) {
     if (!pr) return true;
