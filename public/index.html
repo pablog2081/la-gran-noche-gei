@@ -1028,7 +1028,9 @@
     return c;
   }
   // La noche: las preguntas de cada deporte y después Descubrí el tema (sale de la playlist del bingo)
-  var DESCUBRI_DEFAULT = { id: 'descubri', nombre: '🎧 Descubrí el tema', tipo: 'preguntas', tiempo: 15, doble: false, ranking: true, items: [] };
+  // Descubrí el tema: los videos que mandó Pablo (suena la intro, adivinan, y después se pasa el video para bailar)
+  var VIDEOS_DESCUBRI = [{"id": "dv-ymca", "tipo": "tema", "video": "ymca", "desde": 0, "texto": "¿Qué tema es?", "opciones": ["Celebration — Kool & The Gang", "In the Navy — Village People", "YMCA — Village People", "Macho Man — Village People"], "correcta": 2}, {"id": "dv-gangnam", "tipo": "tema", "video": "gangnam", "desde": 4, "texto": "¿Qué tema es?", "opciones": ["Gentleman — PSY", "Harlem Shake — Baauer", "Party Rock Anthem — LMFAO", "Gangnam Style — PSY"], "correcta": 3}, {"id": "dv-provocame", "tipo": "tema", "video": "provocame", "desde": 0, "texto": "¿Qué tema es?", "opciones": ["Torero — Chayanne", "Provócame — Chayanne", "Tiempo de vals — Chayanne", "Salomé — Chayanne"], "correcta": 1}, {"id": "dv-asereje", "tipo": "tema", "video": "asereje", "desde": 3, "texto": "¿Qué tema es?", "opciones": ["Mueve la colita — El Símbolo", "Lambada — Kaoma", "Aserejé — Las Ketchup", "La Bomba — King África"], "correcta": 2}, {"id": "dv-meneaito", "tipo": "tema", "video": "meneaito", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["El Venao — Los Cantantes", "El Meneaíto — Gaby", "El Tiburón — Proyecto Uno", "La Bomba — King África"], "correcta": 1}, {"id": "dv-macarena", "tipo": "tema", "video": "macarena", "desde": 0, "texto": "¿Qué tema es?", "opciones": ["Lambada — Kaoma", "La Vaca Lola — Canciones infantiles", "Macarena — Los del Río", "Mambo No. 5 — Lou Bega"], "correcta": 2}];
+  var DESCUBRI_DEFAULT = { id: 'descubri', nombre: '🎧 Descubrí el tema', tipo: 'preguntas', tiempo: 15, doble: false, ranking: true, items: VIDEOS_DESCUBRI };
   CONTENIDO_DEFAULT.rondas = RONDAS_ACTIVIDADES.filter(function (r) { return /^act-/.test(r.id); }).concat([clone(DESCUBRI_DEFAULT)]);
   // Premios del sorteo, de mejor a peor (el TV de 40" es el principal y se sortea al final)
   // [nombre, archivo local (recorte de la foto de la caja), cantidad, principal, foto de Mercado Libre]
@@ -1058,7 +1060,7 @@
   CONTENIDO_DEFAULT.premios = premiosGei();
   puntajeSugerido(CONTENIDO_DEFAULT);
   var CAMBIOS_V6 = {"abasquet1": {"texto": "En el básquet argentino, ¿cuántos minutos (tiempos muertos) puede pedir cada equipo por partido, sin contar el suplementario?", "opciones": ["4", "5", "6", "8"], "correcta": 1, "dato": "Son 2 en la primera mitad y 3 en la segunda."}, "abasquet2": {"texto": "Desde que tiene la posesión de la pelota, ¿cuántos segundos tiene un equipo para pasar la mitad de la cancha?", "opciones": ["5", "8", "10", "12"], "correcta": 1, "dato": ""}, "afutbol1": {"texto": "¿Cuántas categorías tiene compitiendo en baby fútbol el Club GEI?", "opciones": ["4", "5", "6", "8"], "correcta": 2, "dato": ""}, "afutbol2": {"texto": "¿Cuánto dura un tiempo en baby fútbol?", "opciones": ["10 minutos", "15 minutos", "20 minutos", "25 minutos"], "correcta": 1, "dato": ""}, "ahockeyso2": {"texto": "¿Quién fue la referente absoluta de Las Leonas?", "opciones": ["Carla Rebecchi", "Delfina Merino", "Luciana Aymar", "Agustina Albertarrio"], "correcta": 2, "dato": "Fue elegida 8 veces la mejor jugadora del mundo."}, "arugby2": {"texto": "¿Cómo se llamaba el jugador de Los Pumas que fue figura y capitán desde 1977?", "opciones": ["Agustín Pichot", "Hugo Porta", "Felipe Contepomi", "Juan Martín Hernández"], "correcta": 1, "dato": ""}};
-  CONTENIDO_DEFAULT.version = 10;
+  CONTENIDO_DEFAULT.version = 11;
   var contenido = lsGet('contenido') || clone(CONTENIDO_DEFAULT);
   var G = lsGet('estado') || estadoInicial();
   // El escudo del GEI pasó a ser el predeterminado: se aplica una vez en las consolas que ya tenían otro guardado
@@ -1092,7 +1094,9 @@
     }
     // v9: premios ordenados por precio y con fotos de Mercado Libre
     if ((c.version || 1) < 10) c.premios = premiosGei();   // v10: premios sin marcas
-    c.version = 10;
+    // v11: Descubrí el tema con los videos
+    if ((c.version || 1) < 11) { var dsc = c.rondas.filter(function (r) { return r.id === 'descubri'; })[0]; if (dsc) dsc.items = clone(VIDEOS_DESCUBRI); else c.rondas.push(clone(DESCUBRI_DEFAULT)); }
+    c.version = 11;
     return c;
   }
   contenido = migrarContenido(contenido); lsSet('contenido', contenido);
