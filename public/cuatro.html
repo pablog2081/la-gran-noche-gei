@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prueba · 4 pantallas</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0A3D5C; font-family: system-ui, sans-serif; }
+  .grilla { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; height: 100vh; padding: 6px; box-sizing: border-box; }
+  .caja { position: relative; background: #fff; border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; }
+  .caja b { background: #D9A331; color: #16283A; font-size: 12px; padding: 3px 8px; display: flex; justify-content: space-between; }
+  .caja b a { color: #16283A; text-decoration: none; }
+  iframe { border: 0; width: 100%; flex: 1; background: #EFF1F4; }
+  .cel { display: flex; justify-content: center; background: #22303d; flex: 1; }
+  .cel iframe { width: 390px; max-width: 100%; }
+</style>
+</head>
+<body>
+<div class="grilla">
+  <div class="caja"><b>🖥️ Consola (operador) <a href="/" target="_blank">abrir aparte ↗</a></b><iframe src="/" title="Consola"></iframe></div>
+  <div class="caja"><b>📽️ Proyector <a href="/pantalla" target="_blank">abrir aparte ↗</a></b><iframe src="/pantalla" title="Proyector"></iframe></div>
+  <div class="caja"><b>📱 Celular de un jugador <a href="/jugar" target="_blank">abrir aparte ↗</a></b><div class="cel"><iframe src="/jugar" title="Jugador"></iframe></div></div>
+  <div class="caja"><b>⚖️ Jurado / 🎡 Botonera <span><a href="#" onclick="document.getElementById('jz').src='/jueces';return false">Jurado</a> · <a href="#" onclick="document.getElementById('jz').src='/botonera';return false">Botonera</a></span></b><div class="cel"><iframe id="jz" src="/jueces" title="Jurado"></iframe></div></div>
+</div>
+</body>
+</html>
