@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Prueba · 4 pantallas</title>
+<!-- La consola NO va acá: se usa la pestaña de la consola que ya está abierta (dos consolas se pisan) -->
 <style>
   html, body { margin: 0; height: 100%; background: #0A3D5C; font-family: system-ui, sans-serif; }
   .grilla { display: grid; grid-template-columns: 1.15fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; height: 100vh; padding: 6px; box-sizing: border-box; }
@@ -17,10 +18,10 @@
 </head>
 <body>
 <div class="grilla">
-  <div class="caja"><b>🖥️ Consola (operador) <a href="/" target="_blank">abrir aparte ↗</a></b><iframe src="/" title="Consola"></iframe></div>
   <div class="caja"><b>📽️ Proyector <a href="/pantalla" target="_blank">abrir aparte ↗</a></b><iframe src="/pantalla" title="Proyector"></iframe></div>
   <div class="caja"><b>📱 Celular de un jugador <a href="/jugar" target="_blank">abrir aparte ↗</a></b><div class="cel"><iframe src="/jugar" title="Jugador"></iframe></div></div>
-  <div class="caja"><b>⚖️ Jurado / 🎡 Botonera <span><a href="#" onclick="document.getElementById('jz').src='/jueces';return false">Jurado</a> · <a href="#" onclick="document.getElementById('jz').src='/botonera';return false">Botonera</a></span></b><div class="cel"><iframe id="jz" src="/jueces" title="Jurado"></iframe></div></div>
+  <div class="caja"><b>⚖️ Jurado <a href="/jueces" target="_blank">abrir aparte ↗</a></b><div class="cel"><iframe src="/jueces" title="Jurado"></iframe></div></div>
+  <div class="caja"><b>🎡 Botonera <a href="/botonera" target="_blank">abrir aparte ↗</a></b><div class="cel"><iframe src="/botonera" title="Botonera"></iframe></div></div>
 </div>
 </body>
 </html>

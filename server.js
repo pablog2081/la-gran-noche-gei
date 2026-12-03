@@ -270,8 +270,12 @@ io.on('connection', socket => {
   socket.on('login', (pin, cb) => {
     if (typeof cb !== 'function') return;
     if (String(pin) !== PIN) return cb({ ok: false });
+    // Una sola consola manda: las que estaban abiertas antes quedan en pausa (si no, se pisan el estado y los celulares ven preguntas que aparecen y desaparecen)
+    const sala = io.sockets.adapter.rooms.get('consola');
+    if (sala) for (const id of [...sala]) { const o = io.sockets.sockets.get(id); if (o && o.id !== socket.id) { o.emit('consolaReemplazada'); o.leave('consola'); o.data.admin = false; } }
     socket.data.admin = true;
     socket.join('consola');
+    consolaQuePublica = socket.id;
     cb({ ok: true, contenido, respaldo, spotify: spEstado(), insc });
   });
 

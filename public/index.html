@@ -1280,7 +1280,9 @@
   }
 
   var tEmit = null, tResp = null;
+  var consolaPasiva = false;   // se abrió otra consola: esta deja de mandar el estado para que no se pisen
   function publicar() {
+    if (consolaPasiva) return;
     G.rev++;
     lsSet('estado', G);
     if (canal) { try { canal.postMessage({ type: 'estado', v: vistaPublica() }); } catch (e) { } }
@@ -1311,16 +1313,25 @@
   }
   if (canal) canal.onmessage = function (ev) {
     var d = ev.data; if (!d) return;
-    if (d.type === 'pedir' && role === 'control') publicar();
+    if (d.type === 'pedir' && role === 'control' && !consolaPasiva) publicar();
     if (d.type === 'estado' && (role === 'pantalla' || role === 'jugador')) recibirVista(d.v);
   };
 
   socket.on('estado', function (v) { if (role === 'pantalla' || role === 'jugador' || role === 'botonera') recibirVista(v); });
   socket.on('pedirEstado', function () { if (role === 'control') publicar(); });
+  socket.on('consolaReemplazada', function () {
+    if (role !== 'control' || consolaPasiva) return;
+    consolaPasiva = true; clearTimeout(tEmit); clearTimeout(tResp);
+    var d = document.createElement('div'); d.id = 'consolaPausa';
+    d.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(10,30,50,.92);display:flex;align-items:center;justify-content:center;padding:24px';
+    d.innerHTML = '<div style="background:#fff;color:#16283A;border-radius:16px;padding:28px;max-width:520px;text-align:center;font-size:17px;line-height:1.5"><div style="font-size:48px">⏸️</div><h2 style="margin:6px 0 10px">Esta consola quedó en pausa</h2><p style="margin:0 0 18px">Se abrió la consola en otra pestaña o en otra computadora. Para que no se mezclen las preguntas, <b>manda la última que se abrió</b>. Cerrá esta pestaña, o tocá el botón si querés seguir desde acá.</p><button type="button" class="btn btn-gold" id="usarEstaConsola">Seguir desde esta consola</button></div>';
+    document.body.appendChild(d);
+    $('usarEstaConsola').onclick = function () { location.reload(); };
+  });
   socket.on('spotifyRefresh', function (rt) { if (role === 'control' && rt) lsSet('spotify', rt); });
   socket.on('connect', function () {
     if (role === 'pantalla' || role === 'jugador' || role === 'botonera') socket.emit('hola', role);
-    if (role === 'control' && pinGuardado) socket.emit('login', pinGuardado, function (r) { publicar(); compartirListas(true); sincronizarImagenes(); pedirEstadoSpotify(); if (r) sincronizarInsc(r.insc); });
+    if (role === 'control' && pinGuardado && !consolaPasiva) socket.emit('login', pinGuardado, function (r) { publicar(); compartirListas(true); sincronizarImagenes(); pedirEstadoSpotify(); if (r) sincronizarInsc(r.insc); });
   });
   // Si el celular o el proyector pasan un rato sin novedades (pantalla apagada, señal que se cortó), piden el estado de nuevo
   function pedirEstado() { if (role === 'pantalla' || role === 'jugador') socket.emit('hola', role); }
