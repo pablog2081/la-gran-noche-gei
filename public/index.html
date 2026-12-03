@@ -581,6 +581,17 @@
   #pActivar button { display: flex; flex-direction: column; align-items: center; gap: 1.6vh; padding: 5vh 6vw; border: none; border-radius: 4vh; background: var(--gold); color: var(--on-gold); font: inherit; cursor: pointer; box-shadow: 0 2vh 6vh rgba(0,0,0,.5); }
   #pActivar span { font-size: 14vh; line-height: 1; } #pActivar b { font-size: 5vh; } #pActivar small { font-size: 2.6vh; opacity: .85; }
   .adv-estado { background: color-mix(in srgb, var(--gold) 14%, transparent); border-radius: 12px; padding: 12px 14px; font-size: 16px; }
+  #pMuro { position: fixed; left: 50%; bottom: 2.2vh; transform: translateX(-50%); z-index: 55; max-width: 86vw; display: flex; align-items: baseline; gap: .8vw; background: rgba(255,255,255,.96); color: #10263c; border-radius: 99px; padding: 1.2vh 2.4vw; font-size: 3vh; box-shadow: 0 1vh 3vh rgba(0,0,0,.35); }
+  #pMuro[hidden] { display: none; }
+  #pMuro.entra { animation: pop .4s ease both; }
+  #pMuro .muro-ico { font-size: 3.4vh; } #pMuro b { color: var(--azul, #1A4FA0); white-space: nowrap; }
+  #pMuroTxt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #pMuroTxt::after { content: '▌'; animation: parpadeo 1s steps(1) infinite; color: #D9A331; } @keyframes parpadeo { 50% { opacity: 0; } }
+  #jMsjBtn { position: fixed; right: 14px; bottom: 14px; z-index: 40; border: none; border-radius: 99px; padding: 12px 18px; background: var(--gold); color: var(--on-gold); font: inherit; font-weight: 800; box-shadow: 0 6px 16px rgba(0,0,0,.3); cursor: pointer; }
+  #jMsjBtn[hidden] { display: none; }
+  body.mode-jugador { padding-bottom: 72px; }
+  #jMsjModal { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.55); display: flex; align-items: flex-end; justify-content: center; padding: 14px; }
+  #jMsjModal .j-card { width: 100%; max-width: 480px; }
   .rl-foto { display: block; width: 40vh; height: 28vh; max-width: 100%; box-sizing: border-box; padding: 1.2vh; margin: 1vh auto; align-self: center; border-radius: 1.6vh; background: #fff; box-shadow: 0 1vh 3vh rgba(0,0,0,.35); object-fit: contain; object-position: center; flex: none; }
   .rl-principal .rl-foto { width: 34vh; height: 26vh; }
   .rl-mini { height: 6vh; width: 6vh; object-fit: contain; border-radius: 1vh; background: #fff; vertical-align: middle; margin-right: 1vw; }
@@ -732,6 +743,7 @@
     <button type="button" class="game-tab" data-tab="vivo">🧠 Juego en vivo</button>
     <button type="button" class="game-tab" data-tab="bingo">🎶 Bingo</button>
     <button type="button" class="game-tab" data-tab="adivina">🎧 Adiviná el tema</button>
+    <button type="button" class="game-tab" data-tab="mensajes">💬 Mensajes</button>
     <button type="button" class="game-tab" data-tab="preguntas">✏️ Preguntas</button>
     <button type="button" class="game-tab" data-tab="invitados">📋 Invitados</button>
     <button type="button" class="game-tab" data-tab="equipos">👥 Equipos</button>
@@ -747,6 +759,7 @@
   <div id="tabVivo" class="tab-page" hidden></div>
   <div id="tabBingo" class="tab-page" hidden></div>
   <div id="tabAdivina" class="tab-page" hidden></div>
+  <div id="tabMensajes" class="tab-page" hidden></div>
   <div id="tabPreguntas" class="tab-page" hidden></div>
   <div id="tabInscripcion" class="tab-page" hidden></div>
   <div id="tabInvitados" class="tab-page" hidden></div>
@@ -1192,6 +1205,7 @@
     if (ver && G.fase === 'equipos') v.equiposDet = eqs.filter(function (e) { return !e.bot; }).map(function (e) { return { nombre: e.nombre, color: e.color, miembros: (e.integrantes || []).map(function (x) { return x.nombre; }) }; });
     if (G.fase === 'sorteo') v.sorteo = vistaSorteo();
     v.sorteoPaso = pasoSorteo();
+    v.mensajes = vistaMensajes(); v.muroOn = mensajesCfg().on;
     if (G.fase === 'bingo') v.bingo = vistaBingo();
     if (G.fase === 'resultados') v.resultados = resultadosEquipos(G.resModo);
     Object.keys(G.qrReclamos).forEach(function (cod) { (G.qrReclamos[cod] || []).forEach(function (id) { v.qrEquipo[id] = (v.qrEquipo[id] || 0) + 1; }); });
@@ -1249,7 +1263,8 @@
     V = v; ultimaVista = Date.now(); relojOffset = v.ahora - Date.now();
     aplicarDeporte(v.club);
     if (role === 'pantalla') { renderPantalla(); mostrarAnuncio(); }
-    if (role === 'jugador') renderJugador();
+    if (role === 'jugador') { renderJugador(); pintarBotonMensaje(); }
+    if (role === 'pantalla') actualizarMuro();
     if (role === 'botonera') renderBotonera();
   }
   if (canal) canal.onmessage = function (ev) {
@@ -2420,6 +2435,110 @@
     else if (V.fase === 'pregunta') tocarTema(V.pregunta);
   }
 
+  // ================= 💬 Muro de mensajes: cada jugador deja un mensaje que se va escribiendo en el proyector =================
+  var MALAS = /\b(put[oa]s?|pelotud[oa]s?|forr[oa]s?|concha|pij[ae]s?|verga|mierda|orto|trol[oa]s?|hdp|chupal[ae]|garcha|cagad[oa]|mogolic[oa]|tarad[oa]|imbecil|idiota|sorete|choto|poronga|culo|cornud[oa]|gil(es)?)\b/;
+  function mensajesCfg() { var m = G.muro = G.muro || {}; if (m.on == null) m.on = true; if (m.revisar == null) m.revisar = false; m.lista = m.lista || []; return m; }
+  var ultimoMsj = {};
+  function recibirMensaje(cl, txt) {
+    var m = mensajesCfg(), j = G.jugadores[cl];
+    if (!m.on) return { ok: false, msg: 'Los mensajes están cerrados por ahora.' };
+    if (!j) return { ok: false, msg: 'Primero entrá con tu nombre.' };
+    txt = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    if (txt.length < 2) return { ok: false, msg: 'Escribí un mensaje.' };
+    if (Date.now() - (ultimoMsj[cl] || 0) < 30000) return { ok: false, msg: 'Esperá un ratito para mandar otro mensaje 🙂' };
+    ultimoMsj[cl] = Date.now();
+    var feo = MALAS.test(normNombre(txt));
+    m.lista.push({ id: uid('m'), c: cl, nombre: j.nombre, txt: txt, t: Date.now(), estado: feo || m.revisar ? 'espera' : 'ok', feo: feo });
+    if (m.lista.length > 300) m.lista = m.lista.slice(-300);
+    publicar();
+    if (tabActiva === 'mensajes') renderMensajes();
+    return { ok: true, espera: feo || m.revisar };
+  }
+  function vistaMensajes() {
+    var m = mensajesCfg();
+    if (!m.on) return null;
+    return m.lista.filter(function (x) { return x.estado === 'ok'; }).slice(-20).map(function (x) { return { id: x.id, n: x.nombre, txt: x.txt }; });
+  }
+  // --- Consola: pestaña 💬 Mensajes ---
+  function renderMensajes() {
+    if (role !== 'control' || tabActiva !== 'mensajes') return;
+    var m = mensajesCfg(), esp = m.lista.filter(function (x) { return x.estado === 'espera'; }), ok = m.lista.filter(function (x) { return x.estado === 'ok'; }).slice().reverse();
+    var fila = function (x, botones) { return '<div class="item"><span class="txt"><b>' + esc(x.nombre) + '</b>: ' + esc(x.txt) + '<small>' + new Date(x.t).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) + (x.feo ? ' · ⚠️ puede tener una mala palabra' : '') + '</small></span>' + botones + '</div>'; };
+    $('tabMensajes').innerHTML =
+      '<section class="card"><div class="card-head"><h2>💬 Muro de mensajes</h2><p>Cada jugador puede mandar un mensaje corto desde el celu (uno cada 30 segundos) y se va escribiendo abajo en el proyector. Mientras hay una pregunta en pantalla no se muestran.</p></div>' +
+        '<div class="inline-row" style="flex-wrap:wrap;gap:18px"><label><input type="checkbox" id="mOn"' + (m.on ? ' checked' : '') + '> Mensajes abiertos y en pantalla</label><label><input type="checkbox" id="mRev"' + (m.revisar ? ' checked' : '') + '> Revisar cada mensaje antes de mostrarlo</label></div>' +
+        '<p class="muted" style="font-size:13px;margin:8px 0 0">Los que tienen malas palabras siempre quedan esperando tu revisión.</p></section>' +
+      (esp.length ? '<section class="card"><div class="card-head"><h2>⏳ Esperando revisión (' + esp.length + ')</h2></div><div class="item-list">' + esp.map(function (x) { return fila(x, '<button type="button" class="btn-mini" data-mok="' + x.id + '">✅ Mostrar</button> <button type="button" class="btn-mini danger" data-mdel="' + x.id + '">🗑️</button>'); }).join('') + '</div></section>' : '') +
+      '<section class="card"><div class="card-head"><h2>En pantalla (' + ok.length + ')</h2><p>Se muestran los últimos 20, uno detrás de otro.</p></div>' + (ok.length ? '<div class="item-list">' + ok.map(function (x) { return fila(x, '<button type="button" class="btn-mini danger" data-mdel="' + x.id + '">🗑️ Sacar</button>'); }).join('') + '</div>' : '<p class="muted">Todavía no hay mensajes.</p>') + '</section>';
+    var buscar = function (id) { return m.lista.filter(function (x) { return x.id === id; })[0]; };
+    $('tabMensajes').querySelectorAll('[data-mok]').forEach(function (b) { b.onclick = function () { var x = buscar(b.dataset.mok); if (x) { x.estado = 'ok'; x.t = Date.now(); } publicar(); renderMensajes(); }; });
+    $('tabMensajes').querySelectorAll('[data-mdel]').forEach(function (b) { b.onclick = function () { var x = buscar(b.dataset.mdel); if (x) x.estado = 'borrado'; publicar(); renderMensajes(); }; });
+    $('mOn').onchange = function () { m.on = this.checked; publicar(); };
+    $('mRev').onchange = function () { m.revisar = this.checked; publicar(); };
+  }
+  // --- Proyector: los mensajes se escriben letra por letra, de a uno ---
+  var muroVistos = {}, muroCola = [], muroTimer = null, muroActual = null;
+  function actualizarMuro() {
+    var box = $('pMuro');
+    if (!box) { box = document.createElement('div'); box.id = 'pMuro'; box.hidden = true; box.innerHTML = '<span class="muro-ico">💬</span><b id="pMuroNom"></b><span id="pMuroTxt"></span>'; document.body.appendChild(box); }
+    var lista = V && V.mensajes;
+    var ocultar = !lista || !lista.length || !V || V.fase === 'pregunta' || (pTema && $('pTemaOverlay') && !$('pTemaOverlay').hidden);
+    if (lista) {
+      var ids = lista.map(function (x) { return x.id; });
+      lista.forEach(function (x) { if (!muroVistos[x.id]) { muroVistos[x.id] = 1; muroCola.unshift(x); } });   // los nuevos salen primero
+      muroCola = muroCola.filter(function (x) { return ids.indexOf(x.id) >= 0; });
+      if (muroActual && ids.indexOf(muroActual.id) < 0) { muroActual = null; clearTimeout(muroTimer); muroTimer = null; }
+    }
+    box.hidden = ocultar;
+    if (ocultar) { clearTimeout(muroTimer); muroTimer = null; muroActual = null; return; }
+    if (!muroTimer) siguienteMensaje();
+  }
+  function siguienteMensaje() {
+    var lista = (V && V.mensajes) || [];
+    if (!lista.length) { muroTimer = null; return; }
+    var x = muroCola.shift();
+    if (!x) { muroCola = lista.slice(); x = muroCola.shift(); }   // terminó la vuelta: arranca de nuevo con los últimos
+    muroActual = x;
+    $('pMuroNom').textContent = x.n + ':';
+    var txt = x.txt, i = 0, el = $('pMuroTxt'); el.textContent = '';
+    $('pMuro').classList.remove('entra'); void $('pMuro').offsetWidth; $('pMuro').classList.add('entra');
+    var escribir = function () {
+      if (muroActual !== x) return;
+      i++; el.textContent = txt.slice(0, i);
+      muroTimer = setTimeout(i < txt.length ? escribir : siguienteMensaje, i < txt.length ? 45 : 5000);
+    };
+    muroTimer = setTimeout(escribir, 300);
+  }
+  // --- Celular: botón 💬 para mandar un mensaje ---
+  function pintarBotonMensaje() {
+    if (role !== 'jugador') return;
+    var b = $('jMsjBtn');
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.id = 'jMsjBtn'; b.textContent = '💬 Dejá un mensaje'; document.body.appendChild(b);
+      b.onclick = abrirMensaje;
+    }
+    var mio = V && V.jugadores && V.jugadores.some(function (j) { return j.c === cliente; });
+    b.hidden = !(V && V.muroOn && mio && V.fase !== 'pregunta');
+  }
+  function abrirMensaje() {
+    if ($('jMsjModal')) return;
+    var d = document.createElement('div'); d.id = 'jMsjModal';
+    d.innerHTML = '<div class="j-card"><h2 style="margin:0 0 6px">💬 Tu mensaje para la pantalla</h2><p class="muted" style="margin:0 0 10px">Se va a ver en el proyector con tu nombre. ¡Buena onda! 💙</p>' +
+      '<textarea class="j-input" id="jMsjTxt" maxlength="120" rows="3" placeholder="Ej: ¡Vamos que esta noche ganamos!"></textarea><p class="hint" style="margin:4px 0 10px;text-align:right"><span id="jMsjN">0</span>/120</p>' +
+      '<div style="display:flex;gap:10px"><button type="button" class="btn btn-ghost" id="jMsjNo" style="flex:1;color:var(--ink);border-color:var(--cell-border)">Cancelar</button><button type="button" class="btn btn-gold" id="jMsjSi" style="flex:2">Enviar</button></div></div>';
+    document.body.appendChild(d);
+    $('jMsjTxt').focus();
+    $('jMsjTxt').oninput = function () { $('jMsjN').textContent = this.value.length; };
+    $('jMsjNo').onclick = function () { d.remove(); };
+    $('jMsjSi').onclick = function () {
+      var b = this; b.disabled = true;
+      enviarAccion({ tipo: 'mensaje', txt: $('jMsjTxt').value }).then(function (r) {
+        if (!r.ok) { toast(esc(r.msg), 5000); b.disabled = false; return; }
+        d.remove(); toast(r.espera ? '💬 ¡Gracias! Tu mensaje sale en la pantalla en un ratito.' : '💬 ¡Listo! Mirá la pantalla.', 5000);
+      });
+    };
+  }
+
   function procesarAccion(a) {
     var eq = a.cliente ? G.clientes[a.cliente] : null;
     switch (a.tipo) {
@@ -2431,6 +2550,7 @@
       case 'qr': return reclamarQR(eq, a.codigo);
       case 'bingoElegir': return bingoElegir(a.cliente, a.temas);
       case 'botonera': return accionBotonera(a);
+      case 'mensaje': return recibirMensaje(a.cliente, a.txt);
       case 'bingoMarcar': return bingoMarcar(a.cliente, a.tema);
     }
     return { ok: false, msg: 'Acción desconocida.' };
@@ -2690,12 +2810,13 @@
   function mostrarTab(t) {
     tabActiva = t; lsSet('tab', t);
     document.querySelectorAll('.game-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === t); });
-    ['inicio', 'vivo', 'bingo', 'adivina', 'preguntas', 'inscripcion', 'invitados', 'equipos', 'jueces', 'sorteo', 'musica', 'tesoro'].forEach(function (k) { $('tab' + k.charAt(0).toUpperCase() + k.slice(1)).hidden = k !== t; });
+    ['inicio', 'vivo', 'bingo', 'adivina', 'mensajes', 'preguntas', 'inscripcion', 'invitados', 'equipos', 'jueces', 'sorteo', 'musica', 'tesoro'].forEach(function (k) { $('tab' + k.charAt(0).toUpperCase() + k.slice(1)).hidden = k !== t; });
     if (t === 'inicio') renderInicio();
     if (t === 'vivo') renderConsolaVivo();
     if (t === 'preguntas') renderPreguntas();
     if (t === 'bingo') renderBingo();
     if (t === 'adivina') renderAdivina();
+    if (t === 'mensajes') renderMensajes();
     if (t === 'equipos') renderEquipos();
     if (t === 'invitados') renderInvitados();
     if (t === 'inscripcion') renderInscConsola();
@@ -2790,6 +2911,7 @@
     if (tabActiva === 'tesoro') renderTesoroConteo();
     if (tabActiva === 'bingo' && !(document.activeElement && /^(bBuscar|bLink|bResp|bClip)$/.test(document.activeElement.id))) renderBingo();
     if (tabActiva === 'adivina' && !(document.activeElement && /^(advClip|advResp)$/.test(document.activeElement.id))) renderAdivina();
+    if (tabActiva === 'mensajes') renderMensajes();
     if (tabActiva !== 'vivo') return;
     var r = rondaAct(), it = itemAct();
     var nombresFase = { inicio: 'Cartelera: tablas de posiciones', pregunta: 'Pregunta en juego', revelado: 'Respuesta revelada', ranking: 'Mostrando el ranking', desafio: 'Desafío de fotos', fin: 'Podio final', equipos: 'Mostrando los equipos', sorteo: 'Sorteo', bingo: '🎵 Bingo musical', resultados: '📊 Resultados parciales' };
