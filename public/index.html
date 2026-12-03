@@ -1087,7 +1087,7 @@
     ['Tostadora eléctrica', 'tostadora', 1, false, '703519-MLA99993467491_112025'], ['Minipimer', 'minipimer', 3, false, '801693-MLA105654952756_012026'], ['Pava eléctrica matera', 'pava', 1, false, '958992-MLA118603219802_102026'],
     ['Parlante Bluetooth grande', 'parlante-tg649', 2, false, '650195-MLA121496846555_112026'], ['Parlante Bluetooth con luces', 'parlante-tg693', 3], ['Parlante Bluetooth mini', 'parlante-tg697', 3],
     ['Auriculares gamer con micrófono', 'auriculares-gamer', 2, false, '727351-MLU76161000307_052024'], ['Auriculares inalámbricos Bluetooth', 'auriculares-tws', 3, false, '747578-MLA119929938727_102026'],
-    ['Voucher para una cena en DICHA', 'voucher-dicha', 15]
+    ['Voucher para una cena en DICHA', 'voucher-dicha', 5]
   ];
   function premiosGei() {
     var out = [];
@@ -1179,7 +1179,13 @@
     if ((c.version || 1) < 18 && c.premios) {
       for (var v = 1; v <= 15; v++) if (!c.premios.some(function (x) { return x.id === 'pg-voucher-dicha-' + v; })) c.premios.push({ id: 'pg-voucher-dicha-' + v, nombre: 'Voucher para una cena en DICHA', img: '/premios/voucher-dicha.jpg', alt: '/premios/voucher-dicha.jpg', principal: false });
     }
-    c.version = 18;
+    // v19: quedan 5 vouchers de DICHA (se sacan 10; nunca uno que ya se sorteó)
+    if ((c.version || 1) < 19 && c.premios) {
+      var hechos = {}; try { ((lsGet('estado') || {}).sorteo || {}).res && lsGet('estado').sorteo.res.forEach(function (r) { if (r.premio && !r.ausente) hechos[r.premio] = 1; }); } catch (e) {}
+      var vs = c.premios.filter(function (x) { return /^pg-voucher-dicha-/.test(x.id); }), sobran = vs.length - 5;
+      vs.slice().reverse().forEach(function (x) { if (sobran > 0 && !hechos[x.id]) { c.premios.splice(c.premios.indexOf(x), 1); sobran--; } });
+    }
+    c.version = 19;
     return c;
   }
   contenido = migrarContenido(contenido); lsSet('contenido', contenido);
