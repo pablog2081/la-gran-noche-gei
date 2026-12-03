@@ -399,7 +399,7 @@ io.on('connection', socket => {
   // ---- Bingo musical y Descubrí el tema ----
   const datoTema = t => {
     const imgs = (t.album && t.album.images) || [];
-    return { uri: t.uri, titulo: t.name, artista: (t.artists || []).map(a => a.name).join(', '), disco: (t.album && t.album.name) || '',
+    return { uri: t.uri, uriOrig: (t.linked_from && t.linked_from.uri) || '', titulo: t.name, artista: (t.artists || []).map(a => a.name).join(', '), disco: (t.album && t.album.name) || '',
       img: imgs.length ? (imgs[1] || imgs[0]).url : '', anio: String((t.album && t.album.release_date) || '').slice(0, 4), dur: t.duration_ms || 0 };
   };
   // Lee todos los temas de una playlist. Spotify solo deja leerla por la API si es tuya o colaborativa;
@@ -490,7 +490,7 @@ io.on('connection', socket => {
       if (m && m.pausa) { await spApi('PUT', '/me/player/pause'); return fin({ ok: true }); }
       if (!m || !/^[A-Za-z0-9]{22}$/.test(m.id || '')) return fin({ ok: false, msg: 'Falta la playlist.' });
       await spApi('PUT', '/me/player/shuffle?state=true').catch(() => {});
-      await spApi('PUT', '/me/player/play', { context_uri: 'spotify:playlist:' + m.id });
+      await spApi('PUT', '/me/player/play', Object.assign({ context_uri: 'spotify:playlist:' + m.id }, m.cuantos ? { offset: { position: Math.floor(Math.random() * m.cuantos) } } : {}));
       fin({ ok: true });
     } catch (e) { fin({ ok: false, msg: msgPlayer(e) }); }
   });

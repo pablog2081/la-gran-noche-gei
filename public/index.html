@@ -557,6 +557,10 @@
   #rlRueda { transform-origin: 50% 50%; will-change: transform; }
   .rl-flecha { position: absolute; top: -1.2vh; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 2.4vh solid transparent; border-right: 2.4vh solid transparent; border-top: 4.6vh solid var(--gold-bright); z-index: 2; filter: drop-shadow(0 .4vh .6vh rgba(0,0,0,.5)); }
   .rl-lado { text-align: center; display: flex; flex-direction: column; gap: 2vh; min-width: 0; }
+  #pTemaOverlay { position: fixed; inset: 0; background: #000; z-index: 60; display: flex; align-items: center; justify-content: center; }
+  #pTemaOverlay[hidden] { display: none; }
+  #pTemaOverlay video { width: 100%; height: 100%; object-fit: contain; }
+  .tema-cap { position: absolute; left: 50%; bottom: 3vh; transform: translateX(-50%); background: rgba(0,0,0,.6); color: #fff; padding: 1vh 2.4vw; border-radius: 99px; font-size: 3vh; font-weight: 800; white-space: nowrap; }
   .rl-foto { display: block; width: 40vh; height: 28vh; max-width: 100%; box-sizing: border-box; padding: 1.2vh; margin: 1vh auto; align-self: center; border-radius: 1.6vh; background: #fff; box-shadow: 0 1vh 3vh rgba(0,0,0,.35); object-fit: contain; object-position: center; flex: none; }
   .rl-principal .rl-foto { width: 34vh; height: 26vh; }
   .rl-mini { height: 6vh; width: 6vh; object-fit: contain; border-radius: 1vh; background: #fff; vertical-align: middle; margin-right: 1vw; }
@@ -1169,7 +1173,8 @@
         texto: it.texto, tipo: it.tipo, opciones: it.opciones || null, unidad: it.unidad || '',
         tiempo: tiempoDe(it, r), inicio: G.inicio, pool: poolDe(it, r),
         img: it.img || '', sombra: !!it.sombra, efecto: efectoDe(it), tema: it.tema || '', desde: Number(it.desde) || 0,
-        spotify: !!it.uri, prev: it.local ? it.prev : '', clip: bingoCfg().clip, ranking: !!r.ranking
+        spotify: !!it.uri, prev: it.local ? it.prev : '', clip: bingoCfg().clip, ranking: !!r.ranking,
+        video: it.video || '', verVideo: !!(it.video && G.verVideo && G.fase === 'revelado'), titulo: G.fase === 'revelado' ? (it.opciones || [])[it.correcta] || '' : ''
       };
       if (G.fase === 'revelado' && it.uri) v.pregunta.imgTema = it.imgTema || '';
       v.respondieron = Object.keys(G.resp);
@@ -1256,7 +1261,8 @@
       timerRevelar = setTimeout(function () { if (token === mio) revelar(); }, seg * 1000 + 3000);
       programarBots(it, r, mio);
     }
-    if (it.uri) tocarClip(it); else musicaJuego();
+    G.verVideo = false;
+    if (it.uri) tocarClip(it); else if (!it.video) musicaJuego();
     publicar();
   }
 
@@ -1792,7 +1798,7 @@
     if (G.fase === 'pregunta') revelar();
     e.estado = estado;
     if (estado === 'eleccion' || estado === 'jugando') { token++; clearTimeout(timerRevelar); G.fase = 'bingo'; }
-    if (estado === 'jugando' && b.playlist && b.auto) socket.timeout(15000).emit('spotifyPlaylistPlay', { id: b.playlist.id }, function (err, r) { if (err || !r || !r.ok) toast('🎵 ' + esc((r && r.msg) || 'No pude poner la playlist: ponela a mano en Spotify.'), 7000); });
+    if (estado === 'jugando' && b.playlist && b.auto) socket.timeout(15000).emit('spotifyPlaylistPlay', { id: b.playlist.id, cuantos: b.lista.length }, function (err, r) { if (err || !r || !r.ok) toast('🎵 ' + esc((r && r.msg) || 'No pude poner la playlist: ponela a mano en Spotify.'), 7000); });
     compartirBingo(); publicar(); renderBingo(); vigilarSonando();
   }
   function bingoPausa() {
@@ -1809,17 +1815,33 @@
     clearInterval(timerSonando);
     var e = bingoEst();
     if (role !== 'control' || e.estado !== 'jugando' || !bingoCfg().auto) return;
-    timerSonando = setInterval(chequearSonando, 4000); chequearSonando();
+    candidato = ''; timerSonando = setInterval(chequearSonando, 3000); chequearSonando();
   }
+  // Busca en la playlist el tema que está sonando (por su código, el código original o el nombre y artista)
+  function buscarTema(t) {
+    var x = temaDe(t.uri) || (t.uriOrig && temaDe(t.uriOrig));
+    if (x) return x;
+    var limpio = function (v) { return normNombre(String(v || '').replace(/\s+-\s+.*$/, '').replace(/\([^)]*\)/g, '')).replace(/[^a-z0-9 ]/g, '').trim(); };
+    var tt = limpio(t.titulo), aa = limpio(String(t.artista).split(',')[0]);
+    return bingoCfg().lista.filter(function (l) { return limpio(l.titulo) === tt && limpio(String(l.artista).split(',')[0]) === aa; })[0] || null;
+  }
+  var candidato = '';
   function chequearSonando() {
     var e = bingoEst();
     if (e.estado !== 'jugando' || G.fase !== 'bingo' || !spotify.conectado) return;
     socket.timeout(8000).emit('spotifySonando', null, function (err, r) {
       var txt = err ? 'Spotify no respondió' : (!r.ok ? r.msg : (r.tema ? (r.sonando ? '▶ ' : '⏸ ') + r.tema.titulo + ' — ' + r.tema.artista : 'No suena nada'));
+      if (err || !r.ok) { candidato = ''; if (txt !== ultimoChequeo) { ultimoChequeo = txt; if ($('bChequeo')) $('bChequeo').textContent = txt; } return; }
+      var t = r.tema && r.sonando ? buscarTema(r.tema) : null;
+      if (r.tema && r.sonando && !t) txt += ' (no está en la playlist del bingo)';
       if (txt !== ultimoChequeo) { ultimoChequeo = txt; if ($('bChequeo')) $('bChequeo').textContent = txt; }
-      if (err || !r.ok || !r.tema || !r.sonando) return;
-      var t = temaDe(r.tema.uri);
-      if (!t) return;   // suena algo que no está en la playlist del bingo
+      // La pantalla cambia solo cuando el mismo tema aparece en dos chequeos seguidos (así no queda el tema anterior)
+      var clave = t ? t.uri : (r.tema && r.sonando ? 'otro' : 'nada');
+      if (clave !== candidato) { candidato = clave; return; }
+      if (!t) {
+        if (e.sonando && clave === 'otro') { e.sonando = null; publicar(); renderBingo(); }   // suena algo que no es del bingo: no mostrar un tema equivocado
+        return;
+      }
       if (!t.disco && r.tema.disco) { t.disco = r.tema.disco; t.img = r.tema.img || t.img; t.anio = r.tema.anio || t.anio; guardarContenido(); }
       ponerSonando(t.uri);
     });
@@ -2011,9 +2033,11 @@
         (e.completos.length ? '<p style="margin:12px 0 0">🎉 Completaron: <b>' + e.completos.map(function (x, i) { return (i + 1) + 'º ' + esc(nombreJugador(x.c)); }).join(' · ') + '</b></p>' : '') +
         '<p class="cage-section-title" style="color:inherit;margin-top:16px">Cómo va (promedio por jugador)</p>' + tablaEq(vB, 'pts') +
       '</section>' +
-      '<section class="card"><div class="card-head"><h2>🎧 Descubrí el tema</h2><p>Suena el principio de un tema de la playlist y cada jugador elige entre 4 opciones. Gana el equipo con más aciertos por jugador: 300 / 200 / 100.</p></div>' +
-        '<div class="inline-row" style="flex-wrap:wrap;gap:10px"><label>Preguntas <input type="number" id="bNDesc" min="3" max="30" value="' + b.nDescubri + '" style="width:70px"></label><label>Segundos de intro <input type="number" id="bClip" min="1" max="10" value="' + b.clip + '" style="width:60px"></label>' +
-        '<button type="button" class="btn btn-gold" id="bArmar">🎲 Armar preguntas al azar</button>' + (rD && rD.items.length ? '<button type="button" class="btn btn-ghost" id="bIrDesc" style="color:var(--ink);border-color:var(--cell-border)">▶ Ir a lanzarlas</button>' : '') + '</div>' +
+      '<section class="card"><div class="card-head"><h2>🎧 Descubrí el tema</h2><p>Suena el principio del tema, cada jugador elige entre 4 opciones y después de la respuesta el tema sigue sonando. Con “🎬 Pasar el video” cada equipo baila la coreo. Gana el equipo con más aciertos por jugador: 300 / 200 / 100.</p></div>' +
+        '<div class="inline-row" style="flex-wrap:wrap;gap:14px"><label>Segundos que suena el tema <input type="number" id="bClip" min="1" max="60" value="' + b.clip + '" style="width:64px"></label><label>Segundos para responder <input type="number" id="bResp" min="5" max="120" value="' + (rD ? rD.tiempo || 15 : 15) + '" style="width:64px"></label>' +
+        (rD && rD.items.length ? '<button type="button" class="btn btn-gold" id="bIrDesc">▶ Ir a lanzarlas</button>' : '') + '</div>' +
+        (rD && rD.items.some(function (x) { return x.video; }) ? '<div class="item-list" style="margin-top:10px">' + rD.items.map(function (x, k) { return '<div class="item' + (G.hechos.indexOf(iD + '-' + k) >= 0 ? ' hecho' : '') + '"><span class="num">' + (k + 1) + '</span><span class="txt">' + esc(x.opciones[x.correcta] || '') + '<small>Arranca en el segundo ' + (x.desde || 0) + '</small></span></div>'; }).join('') + '</div>'
+          : '<p class="muted" style="margin:10px 0 0">Todavía no están cargados los videos.</p>') +
         tablaEq(vD, 'aciertos por jugador') +
       '</section>' +
       (b.lista.length ? '<section class="card"><div class="card-head"><h2>Temas (' + b.lista.length + ')</h2><p>Si Spotify no detecta el tema, tocá “Está sonando”.</p></div><input type="search" id="bBuscar" class="j-input" placeholder="🔎 Buscar tema o artista" style="margin-bottom:10px"><div class="item-list" id="bLista"></div></section>' : '');
@@ -2043,9 +2067,8 @@
     };
     $('bDevelar').onclick = function () { if (confirm('¿Develar los equipos en la pantalla?')) develarEquipos(); };
     $('bAuto').onchange = function () { b.auto = this.checked; guardarContenido(); vigilarSonando(); };
-    $('bNDesc').onchange = function () { b.nDescubri = Math.max(3, Math.min(30, parseInt(this.value, 10) || 10)); guardarContenido(); };
-    $('bClip').onchange = function () { b.clip = Math.max(1, Math.min(10, parseInt(this.value, 10) || 2)); guardarContenido(); };
-    $('bArmar').onclick = function () { if (rD && hechosD && !confirm('Ya se jugaron preguntas. ¿Armar otras nuevas?')) return; armarDescubri(); };
+    $('bClip').onchange = function () { b.clip = Math.max(1, Math.min(60, parseInt(this.value, 10) || 3)); guardarContenido(); };
+    $('bResp').onchange = function () { if (rD) { rD.tiempo = Math.max(5, Math.min(120, parseInt(this.value, 10) || 15)); guardarContenido(); } };
     if ($('bIrDesc')) $('bIrDesc').onclick = function () { rondaVista = iD; mostrarTab('vivo'); };
   }
 
@@ -2493,7 +2516,7 @@
     if (tabActiva === 'sorteo') renderSorteo();
     if (tabActiva === 'musica') renderPedidos();
     if (tabActiva === 'tesoro') renderTesoroConteo();
-    if (tabActiva === 'bingo' && !(document.activeElement && /^(bBuscar|bLink|bNDesc|bClip)$/.test(document.activeElement.id))) renderBingo();
+    if (tabActiva === 'bingo' && !(document.activeElement && /^(bBuscar|bLink|bResp|bClip)$/.test(document.activeElement.id))) renderBingo();
     if (tabActiva !== 'vivo') return;
     var r = rondaAct(), it = itemAct();
     var nombresFase = { inicio: 'Cartelera: tablas de posiciones', pregunta: 'Pregunta en juego', revelado: 'Respuesta revelada', ranking: 'Mostrando el ranking', desafio: 'Desafío de fotos', fin: 'Podio final', equipos: 'Mostrando los equipos', sorteo: 'Sorteo', bingo: '🎵 Bingo musical', resultados: '📊 Resultados parciales' };
@@ -2551,6 +2574,7 @@
         '<div class="ball-window">' + ventana + '</div>' +
         '<div class="stats-row"><div class="stat"><span class="stat-value">' + nResp + '</span><span class="stat-label">respond.</span></div><div class="progress-track"><div class="progress-fill" style="width:' + (total ? nResp / total * 100 : 0) + '%"></div></div><div class="stat"><span class="stat-value">' + total + '</span><span class="stat-label">jugadores</span></div></div>' +
         '<div class="controls"><button type="button" class="btn btn-gold full" id="cRevelar"' + (G.fase === 'pregunta' ? '' : ' disabled') + '>👁️ Revelar respuesta</button>' +
+        (itemAct() && itemAct().video && G.fase === 'revelado' ? '<button type="button" class="btn ' + (G.verVideo ? 'btn-ghost' : 'btn-green') + ' full" id="cVideo">' + (G.verVideo ? '⏹️ Sacar el video de la pantalla' : '🎬 Pasar el video: ¡a bailar la coreo!') + '</button>' : '') +
         '<button type="button" class="btn btn-amber" id="cRanking">📊 Ranking</button><button type="button" class="btn btn-ghost" id="cInicio">🏠 Cartelera</button>' +
         '<button type="button" class="btn btn-red" id="cFin">🏆 Podio</button></div>' +
         detalle + fotosHtml +
@@ -2564,6 +2588,7 @@
     if ($('vTiempo')) $('vTiempo').onchange = function () { var n = parseInt(this.value, 10); rv.tiempo = (n >= 5 && n <= 300) ? n : 20; this.value = rv.tiempo; guardarContenido(); toast('Tiempo de la ronda: ' + rv.tiempo + ' segundos'); };
     if ($('vPuntos')) $('vPuntos').onchange = function () { var n = parseInt(this.value, 10); rv.puntos = n >= 10 ? n : 1000; this.value = rv.puntos; guardarContenido(); toast('Se reparten ' + fmt(rv.puntos) + ' puntos por pregunta'); };
     $('cRevelar').onclick = revelar;
+    if ($('cVideo')) $('cVideo').onclick = function () { G.verVideo = !G.verVideo; publicar(); };
     $('cRanking').onclick = function () { irA('ranking'); };
     $('cInicio').onclick = function () { irA('inicio'); };
     $('cFin').onclick = function () { irA('fin'); };
@@ -3217,6 +3242,7 @@
   var medioClave = '', pAudio = null, pVideo = null;
   function temaSrc(k, cual) { return '/temas/tema-' + k + (cual === 'video' ? '-reveal.webm' : '-audio.mp3'); }
   function pararMedios() {
+    pararTema();
     if (pAudio) { try { pAudio.pause(); } catch (e) { } }
     if (pVideo) { try { pVideo.pause(); pVideo.remove(); } catch (e) { } pVideo = null; }
   }
@@ -3235,6 +3261,31 @@
     clearTimeout(tFrag);
     pAudio.src = src; pAudio.currentTime = 0;
     pAudio.play().then(function () { tFrag = setTimeout(function () { try { pAudio.pause(); } catch (e) { } }, (seg || 2) * 1000); }).catch(avisoSonido);
+  }
+  var pTema = null, tPausaTema = null, temaVisto = '';
+  function temaVideo(k) {
+    if (!pTema) {
+      var ov = document.createElement('div'); ov.id = 'pTemaOverlay'; ov.hidden = true;
+      ov.innerHTML = '<video playsinline preload="auto"></video><div class="tema-cap" id="pTemaCap"></div>';
+      document.body.appendChild(ov); pTema = ov.querySelector('video');
+    }
+    if (pTema.dataset.k !== k) { pTema.src = '/temas/' + k + '.mp4'; pTema.dataset.k = k; pTema.load(); }
+    return pTema;
+  }
+  function pararTema() { clearTimeout(tPausaTema); if (pTema) { try { pTema.pause(); } catch (e) { } $('pTemaOverlay').hidden = true; } temaVisto = ''; }
+  function tocarTema(pr) {
+    var v = temaVideo(pr.video); clearTimeout(tPausaTema);
+    var ir = function () { try { v.currentTime = pr.desde || 0; } catch (e) { } v.muted = false; v.play().then(function () { tPausaTema = setTimeout(function () { try { v.pause(); } catch (e) { } }, (pr.clip || 3) * 1000); }).catch(avisoSonido); };
+    if (v.readyState >= 1) ir(); else v.addEventListener('loadedmetadata', ir, { once: true });
+  }
+  function seguirTema(pr) { var v = temaVideo(pr.video); clearTimeout(tPausaTema); if (v.paused) v.play().catch(avisoSonido); }
+  function mostrarTema(pr) {
+    var v = temaVideo(pr.video), ov = $('pTemaOverlay');
+    if (pr.verVideo) {
+      if (temaVisto !== pr.video) { temaVisto = pr.video; try { v.currentTime = 0; } catch (e) { } }   // la coreo arranca desde el principio
+      $('pTemaCap').textContent = '💃 ' + (pr.titulo || '');
+      ov.hidden = false; clearTimeout(tPausaTema); if (v.paused) v.play().catch(avisoSonido);
+    } else { ov.hidden = true; temaVisto = ''; }
   }
   function ponerVideo(k) {
     var slot = $('pVideoSlot'); if (!slot) return;
@@ -3264,7 +3315,7 @@
     var enPregunta = (V.fase === 'pregunta' || V.fase === 'revelado') && pr;
     var clave = V.fase + '|' + (r ? r.num + '-' + r.item : '') + (pr && pr.prev ? '|p' : '');
     if (pResp()) $('pResp').textContent = (V.respondieron || []).length;
-    var firma = enPregunta ? JSON.stringify([V.sesion, clave, pr.texto, pr.img, V.detalle]) : JSON.stringify([V.fase, r, V.ranking, V.jugadores, V.galeria, V.equiposDet, V.sorteo, V.bingo, V.resultados]);
+    var firma = enPregunta ? JSON.stringify([V.sesion, clave, pr.texto, pr.img, V.detalle, pr.verVideo]) : JSON.stringify([V.fase, r, V.ranking, V.jugadores, V.galeria, V.equiposDet, V.sorteo, V.bingo, V.resultados]);
     if (firma === firmaP) return; firmaP = firma;
     var m = $('pMain'), html = '';
     if (enPregunta) {
@@ -3273,7 +3324,8 @@
       var media = '';
       if (pr.tipo === 'emoji') media = '<div class="p-media"><div class="p-emojis">' + esc(pr.texto) + '</div></div>';
       if (pr.tipo === 'imagen') media = '<div class="p-media"><div class="p-imgbox">' + (EFECTOS_CANVAS[pr.efecto] && !rev ? htmlEfecto('p-img') : '<img class="p-img' + (pr.sombra ? ' sombra' + (rev ? ' revelar' : '') : '') + (EFECTOS_CANVAS[pr.efecto] && rev ? ' revela-efx' : '') + '" src="' + esc(pr.img) + '" alt="">') + '</div></div>';
-      if (pr.tipo === 'tema' && pr.spotify) media = rev ? '<div class="p-media"><div class="p-tapa">' + (pr.imgTema ? '<img src="' + esc(pr.imgTema) + '" alt="">' : '<span>🎵</span>') + '<b>' + esc((pr.opciones || [])[pr.correcta] || '') + '</b></div></div>' : '<div class="p-media"><div class="p-musica"><div class="notas">🎧🎶</div><p>¡Escuchen la intro!</p></div></div>';
+      if (pr.tipo === 'tema' && pr.video) media = rev ? '<div class="p-media"><div class="p-musica"><div class="notas">🎶💃</div><p>' + esc(pr.titulo) + '</p></div></div>' : '<div class="p-media"><div class="p-musica"><div class="notas">🎧🎶</div><p>¡Escuchen!</p></div></div>';
+      else if (pr.tipo === 'tema' && pr.spotify) media = rev ? '<div class="p-media"><div class="p-tapa">' + (pr.imgTema ? '<img src="' + esc(pr.imgTema) + '" alt="">' : '<span>🎵</span>') + '<b>' + esc((pr.opciones || [])[pr.correcta] || '') + '</b></div></div>' : '<div class="p-media"><div class="p-musica"><div class="notas">🎧🎶</div><p>¡Escuchen la intro!</p></div></div>';
       else if (pr.tipo === 'tema') media = rev ? '<div class="p-media" id="pVideoSlot"></div>' : '<div class="p-media"><div class="p-musica"><div class="notas">🎵🎶🎵</div><p>Escuchen el tema que está sonando</p></div></div>';
       var titulo = pr.tipo === 'emoji' ? '¿Qué refrán es?' : pr.texto;
       var cuerpo;
@@ -3342,7 +3394,9 @@
     m.querySelectorAll('.p-img.revelar').forEach(function (img) { setTimeout(function () { img.classList.remove('sombra'); }, 120); });
     // Sonido y video del tema
     if (clave !== medioClave) {
-      pararMedios();
+      var sigueTema = enPregunta && pr.video && V.fase === 'revelado' && pTema && pTema.dataset.k === pr.video;
+      if (sigueTema) seguirTema(pr); else pararMedios();
+      if (enPregunta && pr.video && V.fase === 'pregunta') tocarTema(pr);
       if (enPregunta && pr.tipo === 'tema' && pr.tema) {
         if (V.fase === 'pregunta') tocarAudio(pr.tema, pr.desde);
       }
@@ -3350,6 +3404,7 @@
       medioClave = clave;
     }
     if (enPregunta && pr.tipo === 'tema' && V.fase === 'revelado' && pr.tema) ponerVideo(pr.tema);
+    if (enPregunta && pr.video && V.fase === 'revelado') mostrarTema(pr); else if (pTema && !$('pTemaOverlay').hidden) { $('pTemaOverlay').hidden = true; temaVisto = ''; }
     if (enPregunta && pr.tipo === 'imagen') m.querySelectorAll('canvas.efx').forEach(function (cv) { correrEfecto(cv, pr.img, pr.efecto, pr.inicio, pr.tiempo * 1000, String(pr.inicio)); });
     aplicarDeporte(V.club);
     tickCuentas();
