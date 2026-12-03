@@ -1048,7 +1048,7 @@
   }
   // La noche: las preguntas de cada deporte y después Adiviná el tema (sale de la playlist del bingo)
   // Adiviná el tema: los videos que mandó Pablo (suena la intro, adivinan, y después se pasa el video para bailar)
-  var VIDEOS_DESCUBRI = [{"id": "dv-gangnam", "tipo": "tema", "video": "gangnam", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["Gentleman — PSY", "Harlem Shake — Baauer", "Gangnam Style — PSY", "Party Rock Anthem — LMFAO"], "correcta": 2}, {"id": "dv-ymca", "tipo": "tema", "video": "ymca", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["Celebration — Kool & The Gang", "In the Navy — Village People", "Macho Man — Village People", "YMCA — Village People"], "correcta": 3}, {"id": "dv-macarena", "tipo": "tema", "video": "macarena", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["Lambada — Kaoma", "Macarena — Los del Río", "Mambo No. 5 — Lou Bega", "La Bomba — King África"], "correcta": 1}, {"id": "dv-wakawaka", "tipo": "tema", "video": "wakawaka", "desde": 3, "texto": "¿Qué tema es?", "opciones": ["Waka Waka — Shakira", "La La La — Shakira", "Hips Don't Lie — Shakira", "Wavin' Flag — K'naan"], "correcta": 0}, {"id": "dv-asereje", "tipo": "tema", "video": "asereje", "desde": 0, "texto": "¿Qué tema es?", "opciones": ["Mueve la colita — El Símbolo", "La Mayonesa — Bonka", "Aserejé — Las Ketchup", "Ave María — David Bisbal"], "correcta": 2}, {"id": "dv-timber", "tipo": "tema", "video": "timber", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["Give Me Everything — Pitbull", "Timber — Pitbull y Kesha", "Tik Tok — Kesha", "Fireball — Pitbull"], "correcta": 1}, {"id": "dv-despacito", "tipo": "tema", "video": "despacito", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["Échame la culpa — Luis Fonsi", "Mi gente — J Balvin", "Bailando — Enrique Iglesias", "Despacito — Luis Fonsi y Daddy Yankee"], "correcta": 3}, {"id": "dv-danzakuduro", "tipo": "tema", "video": "danzakuduro", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["Danza Kuduro — Don Omar y Lucenzo", "Taboo — Don Omar", "Dale Don Dale — Don Omar", "Vida — Ricky Martin"], "correcta": 0}, {"id": "dv-limbo", "tipo": "tema", "video": "limbo", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["Gasolina — Daddy Yankee", "Con Calma — Daddy Yankee", "Limbo — Daddy Yankee", "La Bicicleta — Carlos Vives y Shakira"], "correcta": 2}];
+  var VIDEOS_DESCUBRI = [{"id": "dv-gangnam", "tipo": "tema", "video": "gangnam", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["Gentleman — PSY", "Harlem Shake — Baauer", "Gangnam Style — PSY", "Party Rock Anthem — LMFAO"], "correcta": 2}, {"id": "dv-ymca", "tipo": "tema", "video": "ymca", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["Celebration — Kool & The Gang", "In the Navy — Village People", "Macho Man — Village People", "YMCA — Village People"], "correcta": 3}, {"id": "dv-macarena", "tipo": "tema", "video": "macarena", "desde": 2.5, "texto": "¿Qué tema es?", "opciones": ["Lambada — Kaoma", "Macarena — Los del Río", "Mambo No. 5 — Lou Bega", "La Bomba — King África"], "correcta": 1}, {"id": "dv-wakawaka", "tipo": "tema", "video": "wakawaka", "desde": 6, "texto": "¿Qué tema es?", "opciones": ["Waka Waka — Shakira", "La La La — Shakira", "Hips Don't Lie — Shakira", "Wavin' Flag — K'naan"], "correcta": 0}, {"id": "dv-asereje", "tipo": "tema", "video": "asereje", "desde": 0.8, "texto": "¿Qué tema es?", "opciones": ["Mueve la colita — El Símbolo", "La Mayonesa — Bonka", "Aserejé — Las Ketchup", "Ave María — David Bisbal"], "correcta": 2}, {"id": "dv-timber", "tipo": "tema", "video": "timber", "desde": 5.5, "texto": "¿Qué tema es?", "opciones": ["Give Me Everything — Pitbull", "Timber — Pitbull y Kesha", "Tik Tok — Kesha", "Fireball — Pitbull"], "correcta": 1}, {"id": "dv-despacito", "tipo": "tema", "video": "despacito", "desde": 4, "texto": "¿Qué tema es?", "opciones": ["Échame la culpa — Luis Fonsi", "Mi gente — J Balvin", "Bailando — Enrique Iglesias", "Despacito — Luis Fonsi y Daddy Yankee"], "correcta": 3}, {"id": "dv-danzakuduro", "tipo": "tema", "video": "danzakuduro", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["Danza Kuduro — Don Omar y Lucenzo", "Taboo — Don Omar", "Dale Don Dale — Don Omar", "Vida — Ricky Martin"], "correcta": 0}, {"id": "dv-limbo", "tipo": "tema", "video": "limbo", "desde": 2.8, "texto": "¿Qué tema es?", "opciones": ["Gasolina — Daddy Yankee", "Con Calma — Daddy Yankee", "Limbo — Daddy Yankee", "La Bicicleta — Carlos Vives y Shakira"], "correcta": 2}];
   var DESCUBRI_DEFAULT = { id: 'descubri', nombre: '🎧 Adiviná el tema', tipo: 'preguntas', tiempo: 15, doble: false, ranking: true, items: VIDEOS_DESCUBRI };
   CONTENIDO_DEFAULT.rondas = RONDAS_ACTIVIDADES.filter(function (r) { return /^act-/.test(r.id); }).concat([clone(DESCUBRI_DEFAULT)]);
   // Premios del sorteo, de mejor a peor (el TV de 40" es el principal y se sortea al final)
@@ -1079,7 +1079,7 @@
   CONTENIDO_DEFAULT.premios = premiosGei();
   puntajeSugerido(CONTENIDO_DEFAULT);
   var CAMBIOS_V6 = {"abasquet1": {"texto": "En el básquet argentino, ¿cuántos minutos (tiempos muertos) puede pedir cada equipo por partido, sin contar el suplementario?", "opciones": ["4", "5", "6", "8"], "correcta": 1, "dato": "Son 2 en la primera mitad y 3 en la segunda."}, "abasquet2": {"texto": "Desde que tiene la posesión de la pelota, ¿cuántos segundos tiene un equipo para pasar la mitad de la cancha?", "opciones": ["5", "8", "10", "12"], "correcta": 1, "dato": ""}, "afutbol1": {"texto": "¿Cuántas categorías tiene compitiendo en baby fútbol el Club GEI?", "opciones": ["4", "5", "6", "8"], "correcta": 2, "dato": ""}, "afutbol2": {"texto": "¿Cuánto dura un tiempo en baby fútbol?", "opciones": ["10 minutos", "15 minutos", "20 minutos", "25 minutos"], "correcta": 1, "dato": ""}, "ahockeyso2": {"texto": "¿Quién fue la referente absoluta de Las Leonas?", "opciones": ["Carla Rebecchi", "Delfina Merino", "Luciana Aymar", "Agustina Albertarrio"], "correcta": 2, "dato": "Fue elegida 8 veces la mejor jugadora del mundo."}, "arugby2": {"texto": "¿Cómo se llamaba el jugador de Los Pumas que fue figura y capitán desde 1977?", "opciones": ["Agustín Pichot", "Hugo Porta", "Felipe Contepomi", "Juan Martín Hernández"], "correcta": 1, "dato": ""}};
-  CONTENIDO_DEFAULT.version = 13;
+  CONTENIDO_DEFAULT.version = 14;
   var contenido = lsGet('contenido') || clone(CONTENIDO_DEFAULT);
   var G = lsGet('estado') || estadoInicial();
   // El escudo del GEI pasó a ser el predeterminado: se aplica una vez en las consolas que ya tenían otro guardado
@@ -1122,7 +1122,12 @@
       if (d13) d13.items = clone(VIDEOS_DESCUBRI); else c.rondas.push(clone(DESCUBRI_DEFAULT));
       c.bingo = c.bingo || {}; c.bingo.clip = 2;
     }
-    c.version = 13;
+    // v14: inicios corregidos de 6 temas
+    if ((c.version || 1) < 14) {
+      var d14 = c.rondas.filter(function (r) { return r.id === 'descubri'; })[0];
+      if (d14) d14.items.forEach(function (it) { var v = VIDEOS_DESCUBRI.filter(function (x) { return x.video === it.video; })[0]; if (v) it.desde = v.desde; });
+    }
+    c.version = 14;
     return c;
   }
   contenido = migrarContenido(contenido); lsSet('contenido', contenido);
@@ -1303,6 +1308,7 @@
     if (!it) return;
     if (r.tipo !== 'desafios' && it.tipo === 'imagen' && !it.img) { toast('Esta pregunta no tiene imagen. Cargala en ✏️ Preguntas.'); return; }
     token++; clearTimeout(timerRevelar);
+    if (!/^act-/.test(r.id) && G.auto && G.auto.activo && !G.auto.pausa) { G.auto.pausa = true; clearTimeout(tAuto); toast('⏸️ La trivia automática quedó en pausa. La seguís desde 🧠 Juego en vivo.', 5000); }
     G.ronda = ri; G.item = ii; G.resp = {}; G.ultimos = {}; G.ultimosJ = {}; G.detalle = [];
     if (r.tipo === 'desafios') { G.fase = 'desafio'; }
     else {
@@ -2367,6 +2373,7 @@
   }
   function autoDespuesDeRevelar() {
     var a = G.auto; if (!a || !a.activo || a.pausa) return;
+    var ra = rondaAct(); if (!ra || !/^act-/.test(ra.id)) return;
     clearTimeout(tAuto); tAuto = setTimeout(autoSiguiente, (a.espera || 8) * 1000);
   }
   function htmlAutoConsola() {
@@ -2457,7 +2464,7 @@
       '<section class="card"><div class="card-head"><h2>Temas (' + r.items.length + ')</h2></div><div class="item-list">' +
         r.items.map(function (x, k) {
           var hecho = G.hechos.indexOf(iD + '-' + k) >= 0, actual = enEsta && G.item === k;
-          return '<div class="item' + (actual ? ' actual' : '') + '"><span class="num">' + (k + 1) + '</span><span class="txt">' + esc(x.opciones[x.correcta] || '') + '<small>Arranca en el segundo <input type="number" class="adv-desde" data-desde="' + k + '" min="0" max="600" step="0.5" value="' + (x.desde || 0) + '" style="width:58px;padding:2px 4px" aria-label="Segundo en que arranca"> · 🗳️ ' + (G.juez || []).filter(function (z) { return z.prueba === 'coreo-' + x.video && !z.anulada; }).length + ' votos de coreo</small></span>' + (hecho ? '<span class="badge ok">Jugado</span>' : '') +
+          return '<div class="item' + (actual ? ' actual' : '') + '"><span class="num">' + (k + 1) + '</span><span class="txt">' + esc(x.opciones[x.correcta] || '') + '<small>Arranca en el segundo <input type="number" class="adv-desde" data-desde="' + k + '" min="0" max="600" step="0.5" value="' + (x.desde || 0) + '" style="width:58px;padding:2px 4px" aria-label="Segundo en que arranca"> <button type="button" class="btn-mini" data-probar="' + k + '" style="padding:3px 8px">🔊 Probar acá</button> · 🗳️ ' + (G.juez || []).filter(function (z) { return z.prueba === 'coreo-' + x.video && !z.anulada; }).length + ' votos de coreo</small></span>' + (hecho ? '<span class="badge ok">Jugado</span>' : '') +
             '<button type="button" class="btn ' + (hecho ? 'btn-ghost' : 'btn-gold') + ' btn-sm" data-adv="' + k + '"' + (hecho ? ' style="color:var(--ink);border-color:var(--cell-border)"' : '') + '>▶ ' + (hecho ? 'Repetir' : 'Lanzar') + '</button></div>';
         }).join('') + '</div></section>' +
       '<section class="card"><div class="card-head"><h2>Aciertos por equipo</h2><p>Promedio por jugador. Al final, el que más acertó suma 300, el segundo 200 y el tercero 100.</p></div>' +
@@ -2465,6 +2472,7 @@
         '<div class="row-actions" style="margin:12px 0 0"><button type="button" class="btn btn-red" id="advPuntuar">🏁 ' + (ap ? 'Volver a calcular los puntos' : 'Sumar los puntos a los equipos') + '</button></div>' +
       '</section>';
     $('tabAdivina').querySelectorAll('[data-adv]').forEach(function (x) { x.onclick = function () { lanzar(iD, Number(x.dataset.adv)); }; });
+    $('tabAdivina').querySelectorAll('[data-probar]').forEach(function (x) { x.onclick = function () { probarInicio(r.items[Number(x.dataset.probar)], b.clip); }; });
     $('tabAdivina').querySelectorAll('[data-desde]').forEach(function (x) { x.onchange = function () { var it = r.items[Number(x.dataset.desde)]; it.desde = Math.max(0, Math.min(600, parseFloat(String(this.value).replace(',', '.')) || 0)); this.value = it.desde; guardarContenido(); toast('🎬 Ese tema arranca en el segundo ' + it.desde); }; });
     if ($('advRevelar')) $('advRevelar').onclick = revelar;
     if ($('advVideo')) $('advVideo').onclick = function () { G.verVideo = !G.verVideo; publicar(); };
@@ -2478,6 +2486,18 @@
     };
   }
 
+  // Escucha en la consola (no en el proyector) cómo arranca un tema, para ajustar el segundo de inicio
+  var vPrueba = null, tPrueba = null;
+  function probarInicio(it, clip) {
+    if (!it || !it.video) return;
+    if (!vPrueba) { vPrueba = document.createElement('video'); vPrueba.preload = 'auto'; vPrueba.playsInline = true; vPrueba.style.display = 'none'; document.body.appendChild(vPrueba); }
+    clearTimeout(tPrueba); vPrueba.pause();
+    var src = '/temas/' + it.video + '.mp4?v=13';
+    if (vPrueba.dataset.k !== src) { vPrueba.src = src; vPrueba.dataset.k = src; vPrueba.load(); }
+    var ir = function () { try { vPrueba.currentTime = it.desde || 0; } catch (e) { } vPrueba.play().then(function () { tPrueba = setTimeout(function () { vPrueba.pause(); }, (clip || 2) * 1000); }).catch(function () { toast('No se pudo reproducir acá. Tocá de nuevo.'); }); };
+    if (vPrueba.readyState >= 1) ir(); else vPrueba.addEventListener('loadedmetadata', ir, { once: true });
+    toast('🔊 Sonando en esta compu desde el segundo ' + (it.desde || 0) + ' (' + (clip || 2) + ' s)');
+  }
   // ---- Proyector: un toque al abrirlo habilita el sonido para toda la noche ----
   var sonidoListo = false;
   function pedirToqueSonido() {
@@ -2975,7 +2995,7 @@
     if (tabActiva === 'musica') renderPedidos();
     if (tabActiva === 'tesoro') renderTesoroConteo();
     if (tabActiva === 'bingo' && !(document.activeElement && /^(bBuscar|bLink|bResp|bClip)$/.test(document.activeElement.id))) renderBingo();
-    if (tabActiva === 'adivina' && !(document.activeElement && /^(advClip|advResp)$/.test(document.activeElement.id))) renderAdivina();
+    if (tabActiva === 'adivina' && !(document.activeElement && (/^(advClip|advResp)$/.test(document.activeElement.id) || document.activeElement.classList.contains('adv-desde')))) renderAdivina();
     if (tabActiva === 'mensajes') renderMensajes();
     if (tabActiva !== 'vivo') return;
     var r = rondaAct(), it = itemAct();
@@ -3732,7 +3752,7 @@
       ov.innerHTML = '<video playsinline preload="auto"></video><div class="tema-cap" id="pTemaCap"></div>';
       document.body.appendChild(ov); pTema = ov.querySelector('video');
     }
-    if (pTema.dataset.k !== k) { pTema.src = '/temas/' + k + '.mp4'; pTema.dataset.k = k; pTema.load(); }
+    if (pTema.dataset.k !== k) { pTema.src = '/temas/' + k + '.mp4?v=13'; pTema.dataset.k = k; pTema.load(); }
     return pTema;
   }
   function pararTema() { clearTimeout(tPausaTema); if (pTema) { try { pTema.pause(); } catch (e) { } $('pTemaOverlay').hidden = true; } temaVisto = ''; }
