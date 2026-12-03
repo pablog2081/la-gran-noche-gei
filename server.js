@@ -109,7 +109,7 @@ const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 6e6 });
 const pagina = (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html'));
 
-app.get(['/', '/pantalla', '/jugar', '/jueces'], pagina);
+app.get(['/', '/pantalla', '/jugar', '/jueces', '/botonera'], pagina);
 // La página de confirmación lleva la vista previa del flyer para cuando se comparte por WhatsApp
 let htmlInscripcion = null;
 app.get('/inscripcion', (req, res) => {
@@ -480,6 +480,23 @@ io.on('connection', socket => {
       await spApi('PUT', '/me/player/play', { uris: [m.uri], position_ms: Math.max(0, Number(m.desde) || 0) });
       pausaClip = setTimeout(() => { spApi('PUT', '/me/player/pause').catch(() => {}); }, ms + 250);
       fin({ ok: true });
+    } catch (e) { fin({ ok: false, msg: msgPlayer(e) }); }
+  });
+  // Control del Spotify de la noche desde la consola: play, pausa, siguiente, anterior y volumen
+  socket.on('spotifyControl', async (m, cb) => {
+    const fin = soloAdmin(cb); if (!fin) return;
+    if (!sp.refresh) return fin({ ok: false, msg: 'Spotify no está conectado.' });
+    const a = m && m.accion;
+    try {
+      if (a === 'play') await spApi('PUT', '/me/player/play');
+      else if (a === 'pausa') await spApi('PUT', '/me/player/pause');
+      else if (a === 'sig') await spApi('POST', '/me/player/next');
+      else if (a === 'ant') await spApi('POST', '/me/player/previous');
+      else if (a === 'vol') await spApi('PUT', '/me/player/volume?volume_percent=' + Math.max(0, Math.min(100, Math.round(Number(m.valor) || 0))));
+      else if (a !== 'estado') return fin({ ok: false, msg: 'Acción desconocida.' });
+      if (a === 'sig' || a === 'ant' || a === 'play') await new Promise(r => setTimeout(r, 600));
+      const d = await spApi('GET', '/me/player');
+      fin({ ok: true, estado: d && d.device ? { sonando: !!d.is_playing, volumen: d.device ? d.device.volume_percent : null, tema: d.item && d.item.type === 'track' ? datoTema(d.item) : null } : { sonando: false, volumen: null, tema: null, msg: 'No hay ningún Spotify abierto.' } });
     } catch (e) { fin({ ok: false, msg: msgPlayer(e) }); }
   });
   // Vuelve a poner la playlist de la noche (en aleatorio), o pausa

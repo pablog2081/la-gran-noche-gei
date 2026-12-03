@@ -561,6 +561,22 @@
   #pTemaOverlay[hidden] { display: none; }
   #pTemaOverlay video { width: 100%; height: 100%; object-fit: contain; }
   .tema-cap { position: absolute; left: 50%; bottom: 3vh; transform: translateX(-50%); background: rgba(0,0,0,.6); color: #fff; padding: 1vh 2.4vw; border-radius: 99px; font-size: 3vh; font-weight: 800; white-space: nowrap; }
+  .rl-detalle { display: flex; align-items: center; justify-content: center; gap: 1vw; font-size: 3vh; font-weight: 700; margin: .6vh 0 0 !important; }
+  .rl-detalle img { height: 6vh; width: 6vh; object-fit: contain; border-radius: 50%; background: #fff; padding: .4vh; }
+  .bot-card { text-align: center; }
+  .bot-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 170px; border: none; border-radius: 22px; background: var(--gold); color: var(--on-gold); font: inherit; cursor: pointer; box-shadow: 0 8px 20px -6px rgba(0,0,0,.4); }
+  .bot-btn b { font-size: 26px; } .bot-btn small { font-size: 14px; opacity: .85; }
+  .bot-btn:active { transform: scale(.97); } .bot-btn:disabled { opacity: .5; }
+  .bot-img { width: 160px; height: 120px; object-fit: contain; background: #fff; border-radius: 14px; margin: 0 auto 8px; display: block; }
+  .bot-premio { font-size: 18px; margin: 0 0 14px; }
+  .bot-gira { animation: girar 1s linear infinite; display: inline-block; } @keyframes girar { to { transform: rotate(360deg); } }
+  .auto-card { border: 2px solid var(--gold); }
+  .auto-barra { height: 10px; border-radius: 99px; background: rgba(0,0,0,.1); overflow: hidden; } .auto-barra div { height: 100%; background: var(--gold); transition: width .4s; }
+  .sp-control { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; justify-content: space-between; background: #191414; color: #fff; border-radius: 16px; padding: 12px 16px; margin: 0 0 16px; }
+  .sp-ahora { flex: 1; min-width: 200px; font-size: 14px; }
+  .sp-botones { display: flex; align-items: center; gap: 8px; }
+  .sp-botones button { background: #1DB954; color: #000; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; }
+  .sp-vol { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; } .sp-vol b { min-width: 42px; text-align: center; }
   .rl-foto { display: block; width: 40vh; height: 28vh; max-width: 100%; box-sizing: border-box; padding: 1.2vh; margin: 1vh auto; align-self: center; border-radius: 1.6vh; background: #fff; box-shadow: 0 1vh 3vh rgba(0,0,0,.35); object-fit: contain; object-position: center; flex: none; }
   .rl-principal .rl-foto { width: 34vh; height: 26vh; }
   .rl-mini { height: 6vh; width: 6vh; object-fit: contain; border-radius: 1vh; background: #fff; vertical-align: middle; margin-right: 1vw; }
@@ -1164,6 +1180,7 @@
     };
     if (ver && G.fase === 'equipos') v.equiposDet = eqs.filter(function (e) { return !e.bot; }).map(function (e) { return { nombre: e.nombre, color: e.color, miembros: (e.integrantes || []).map(function (x) { return x.nombre; }) }; });
     if (G.fase === 'sorteo') v.sorteo = vistaSorteo();
+    v.sorteoPaso = pasoSorteo();
     if (G.fase === 'bingo') v.bingo = vistaBingo();
     if (G.fase === 'resultados') v.resultados = resultadosEquipos(G.resModo);
     Object.keys(G.qrReclamos).forEach(function (cod) { (G.qrReclamos[cod] || []).forEach(function (id) { v.qrEquipo[id] = (v.qrEquipo[id] || 0) + 1; }); });
@@ -1222,6 +1239,7 @@
     aplicarDeporte(v.club);
     if (role === 'pantalla') { renderPantalla(); mostrarAnuncio(); }
     if (role === 'jugador') renderJugador();
+    if (role === 'botonera') renderBotonera();
   }
   if (canal) canal.onmessage = function (ev) {
     var d = ev.data; if (!d) return;
@@ -1229,11 +1247,11 @@
     if (d.type === 'estado' && (role === 'pantalla' || role === 'jugador')) recibirVista(d.v);
   };
 
-  socket.on('estado', function (v) { if (role === 'pantalla' || role === 'jugador') recibirVista(v); });
+  socket.on('estado', function (v) { if (role === 'pantalla' || role === 'jugador' || role === 'botonera') recibirVista(v); });
   socket.on('pedirEstado', function () { if (role === 'control') publicar(); });
   socket.on('spotifyRefresh', function (rt) { if (role === 'control' && rt) lsSet('spotify', rt); });
   socket.on('connect', function () {
-    if (role === 'pantalla' || role === 'jugador') socket.emit('hola', role);
+    if (role === 'pantalla' || role === 'jugador' || role === 'botonera') socket.emit('hola', role);
     if (role === 'control' && pinGuardado) socket.emit('login', pinGuardado, function (r) { publicar(); compartirListas(true); sincronizarImagenes(); pedirEstadoSpotify(); if (r) sincronizarInsc(r.insc); });
   });
   // Si el celular o el proyector pasan un rato sin novedades (pantalla apagada, señal que se cortó), piden el estado de nuevo
@@ -1645,7 +1663,7 @@
     return {
       ruleta: so.ruleta || null,
       premio: pa ? pa.nombre : '', img: pa ? pa.img || '' : '', principal: !!(pa && pa.principal),
-      c: j ? so.actual : null, num: j ? j.numero : 0, nombre: j ? j.nombre : '',
+      c: j ? so.actual : null, num: j ? j.numero : 0, nombre: j ? j.nombre : '', detalle: j ? detalleJugador(j) : null,
       n: so.res.length,
       lista: so.res.filter(function (r) { return !r.ausente && G.jugadores[r.c]; }).slice(-10).reverse().map(function (r) { return { premio: r.nombrePremio, num: G.jugadores[r.c].numero, nombre: G.jugadores[r.c].nombre }; })
     };
@@ -1832,6 +1850,7 @@
     socket.timeout(8000).emit('spotifySonando', null, function (err, r) {
       var txt = err ? 'Spotify no respondió' : (!r.ok ? r.msg : (r.tema ? (r.sonando ? '▶ ' : '⏸ ') + r.tema.titulo + ' — ' + r.tema.artista : 'No suena nada'));
       if (err || !r.ok) { candidato = ''; if (txt !== ultimoChequeo) { ultimoChequeo = txt; if ($('bChequeo')) $('bChequeo').textContent = txt; } return; }
+      spEstado = Object.assign(spEstado || {}, { tema: r.tema, sonando: r.sonando, msg: '' }); pintarControlSp();
       var t = r.tema && r.sonando ? buscarTema(r.tema) : null;
       if (r.tema && r.sonando && !t) txt += ' (no está en la playlist del bingo)';
       if (txt !== ultimoChequeo) { ultimoChequeo = txt; if ($('bChequeo')) $('bChequeo').textContent = txt; }
@@ -2016,7 +2035,7 @@
         (b.lista.length ? '<p style="margin:0 0 6px"><b>' + esc(b.playlist ? b.playlist.nombre : 'Playlist') + '</b> · ' + b.lista.length + ' temas · sonaron ' + e.sonados.length + '</p>' : '<p class="muted" style="margin:0">Todavía no cargaste la playlist.</p>') +
         '<p class="muted" style="margin:6px 0 0;font-size:13px">' + (spOk ? '✅ Spotify conectado: la pantalla muestra sola el tema que suena.' : '⚠️ Spotify no está conectado (pestaña 🎵 Música). Igual podés marcar a mano qué tema suena.') + '</p>' +
       '</section>' +
-      '<section class="card"><div class="card-head"><h2>🎵 Bingo musical · ' + nomEst[e.estado] + '</h2><p>Cada jugador elige ' + b.cartas + ' temas. Cuando suenan, se le marcan solos. Gana el equipo que más marcó (promedio por jugador, +2 por cartón completo): 300 / 200 / 100 puntos.</p></div>' +
+      (spOk ? htmlControlSp() : '') + '<section class="card"><div class="card-head"><h2>🎵 Bingo musical · ' + nomEst[e.estado] + '</h2><p>Cada jugador elige ' + b.cartas + ' temas. Cuando suenan, se le marcan solos. Gana el equipo que más marcó (promedio por jugador, +2 por cartón completo): 300 / 200 / 100 puntos.</p></div>' +
         '<div class="item-list">' +
           paso(1, 'Que cada uno elija sus ' + b.cartas + ' temas<small>' + Object.keys(e.cartones).length + ' de ' + totalJugadores() + ' ya eligieron</small>', '<button type="button" class="btn ' + (e.estado === 'eleccion' ? 'btn-green' : 'btn-gold') + '" id="bEleccion">📱 Abrir elección</button>') +
           paso(2, 'Arranca la música y el bingo<small>' + (b.auto && spOk ? 'Pone la playlist en aleatorio en tu Spotify abierto' : 'Poné la playlist en Spotify') + '</small>', '<button type="button" class="btn ' + (e.estado === 'jugando' ? 'btn-green' : 'btn-gold') + '" id="bJugar">▶ ' + (e.estado === 'pausa' ? 'Seguir con el bingo' : 'Empezar el bingo') + '</button>') +
@@ -2054,6 +2073,7 @@
     };
     if ($('bLista')) { pintarLista(); $('bBuscar').oninput = pintarLista; }
     $('bCargar').onclick = function () { cargarPlaylist($('bLink').value, this); };
+    conectarControlSp();
     $('bEleccion').onclick = function () { bingoIr('eleccion'); };
     $('bJugar').onclick = function () { bingoIr('jugando'); };
     $('bPausa').onclick = bingoPausa;
@@ -2152,6 +2172,181 @@
       }).join('') + '</div><p class="hint" style="margin:10px 0 0">Ya sonaron ' + marcas.length + ' de tus ' + mio.length + ' temas</p></div>';
   }
 
+  // ================= Botonera del sorteo (en el celular de un jurado, con el PIN de jurados) =================
+  function pasoSorteo() {
+    var so = sorteoEstado(), ps = premios();
+    var pa = ps.filter(function (p) { return p.id === so.premioActual; })[0];
+    var pend = premiosPendientes(), pp = premioPrincipal();
+    var girando = so.ruleta ? so.ruleta.t + DUR_RULETA + 600 : 0;
+    var paso = pa && !premioSorteado(pa.id) ? 'numero' : pend.length ? (pend.length === 1 ? 'ultimo' : 'premio') : (pp && !premioSorteado(pp.id) ? 'principal' : 'fin');
+    return { paso: paso, girando: girando, premio: pa && paso === 'numero' ? pa.nombre : '', img: pa && paso === 'numero' ? pa.img || '' : '', quedan: pend.length };
+  }
+  function accionBotonera(a) {
+    if (String(a.pin || '') !== String(juecesCfg().pin)) return { ok: false, pinMal: true, msg: 'PIN de jurados incorrecto.' };
+    var p = pasoSorteo();
+    if (p.girando > ahora()) return { ok: false, msg: '🎡 Esperá que termine de girar la ruleta.' };
+    if (a.que === 'premio' && (p.paso === 'premio' || p.paso === 'ultimo')) sortearPremio();
+    else if (a.que === 'numero' && p.paso === 'numero') sortearNumero();
+    else if (a.que === 'premio' && p.paso === 'principal') jugarPrincipal();
+    else return { ok: false, msg: 'Ahora no toca ese botón.' };
+    if (tabActiva === 'sorteo') renderSorteo();
+    return { ok: true };
+  }
+  function htmlBotoneraConsola() {
+    var link = location.origin + '/botonera';
+    return '<section class="card"><div class="card-head"><h2>📱 Botonera del sorteo para un jurado</h2><p>Página aparte de la consola: solo tiene “Girar premio” y “Girar número”. Se entra con el PIN de jurados (⚖️ Jueces).</p></div>' +
+      '<div class="inline-row" style="flex-wrap:wrap;gap:16px;align-items:center"><div style="width:150px;background:#fff;border-radius:10px;padding:6px">' + qrSvg(link, 4) + '</div>' +
+      '<div style="flex:1;min-width:220px"><p style="word-break:break-all;margin:0 0 10px"><a href="' + esc(link) + '" target="_blank" rel="noopener">' + esc(link) + '</a></p><button type="button" class="btn-mini" id="sBotCopiar">📋 Copiar link</button></div></div></section>';
+  }
+  function conectarBotoneraConsola() {
+    if ($('sBotCopiar')) $('sBotCopiar').onclick = function () { var l = location.origin + '/botonera'; try { navigator.clipboard.writeText(l); toast('📋 Link copiado'); } catch (e) { prompt('Copiá el link:', l); } };
+  }
+  // Pantalla del celular-botonera
+  var botPin = null; try { botPin = sessionStorage.getItem('lgn-bot'); } catch (e) { }
+  var claveBot = '', tBot = null;
+  function renderBotonera() {
+    var m = $('juezMain');
+    if (!botPin) {
+      claveBot = '';
+      m.innerHTML = '<div class="j-card"><h2 style="text-align:center">🎟️ Botonera del sorteo</h2><p class="muted" style="text-align:center">Entrá con el PIN de jurados.</p><form id="fBot" style="display:flex;flex-direction:column;gap:12px"><input class="j-input" id="botPinIn" type="password" inputmode="numeric" placeholder="PIN de jurados" autocomplete="off"><button type="submit" class="btn btn-gold full">Entrar</button></form></div>';
+      $('fBot').onsubmit = function (ev) {
+        ev.preventDefault(); var pin = $('botPinIn').value.trim(), b = this.querySelector('button'); b.disabled = true;
+        enviarAccion({ tipo: 'juez', pin: pin, soloPin: true }).then(function (r) { b.disabled = false; if (!r.ok) { toast(esc(r.msg), 5000); return; } botPin = pin; try { sessionStorage.setItem('lgn-bot', pin); } catch (e) { } renderBotonera(); });
+      };
+      return;
+    }
+    if (!V) { m.innerHTML = '<div class="j-card center"><div class="j-big">🎟️</div><p class="muted">Conectando…</p></div>'; return; }
+    var p = V.sorteoPaso || { paso: 'fin' }, gira = p.girando > ahora();
+    var k = [p.paso, gira, p.premio, V.fase === 'sorteo' && V.sorteo ? V.sorteo.nombre : ''].join('|');
+    clearTimeout(tBot); if (gira) tBot = setTimeout(renderBotonera, p.girando - ahora() + 100);
+    if (k === claveBot) return; claveBot = k;
+    var boton = function (que, txt, sub) { return '<button type="button" class="bot-btn" data-que="' + que + '"' + (gira ? ' disabled' : '') + '><b>' + txt + '</b>' + (sub ? '<small>' + sub + '</small>' : '') + '</button>'; };
+    var cuerpo;
+    if (gira) cuerpo = '<div class="center"><div class="j-big bot-gira">🎡</div><h2>¡Girando!</h2><p class="muted">Mirá la pantalla grande.</p></div>';
+    else if (p.paso === 'numero') cuerpo = (p.img ? '<img class="bot-img" src="' + esc(p.img) + '" alt="">' : '') + '<p class="bot-premio">Se sortea: <b>' + esc(p.premio) + '</b></p>' + boton('numero', '🎟️ Girar número', '¿Quién se lo lleva?');
+    else if (p.paso === 'premio') cuerpo = boton('premio', '🎁 Girar premio', 'Quedan ' + p.quedan + ' premios en la ruleta');
+    else if (p.paso === 'ultimo') cuerpo = boton('premio', '🎁 Mostrar el último premio', 'Después viene el premio principal');
+    else if (p.paso === 'principal') cuerpo = boton('premio', '🏆 ¡El premio principal!', 'Tocá para presentarlo en la pantalla');
+    else cuerpo = '<div class="center"><div class="j-big">🎉</div><h2>¡Terminó el sorteo!</h2><p class="muted">Gracias por ayudar.</p></div>';
+    m.innerHTML = '<div class="j-card bot-card"><h2 style="margin:0 0 4px;text-align:center">🎟️ Botonera del sorteo</h2><p class="muted" style="text-align:center;margin:0 0 16px">Vos sos la mano inocente 😉</p>' + cuerpo + '</div>';
+    m.querySelectorAll('[data-que]').forEach(function (x) {
+      x.onclick = function () {
+        x.disabled = true;
+        enviarAccion({ tipo: 'botonera', pin: botPin, que: x.dataset.que }).then(function (r) { if (!r.ok) { toast(esc(r.msg), 4000); x.disabled = false; if (r.pinMal) { botPin = null; try { sessionStorage.removeItem('lgn-bot'); } catch (e) { } renderBotonera(); } } else if (navigator.vibrate) { try { navigator.vibrate(60); } catch (e) { } } });
+      };
+    });
+  }
+
+  // ================= Aclaración y logo del ganador (área, sector o deporte que coordina) =================
+  function logoDeTexto(txt) {
+    var t = normNombre(txt);
+    for (var i = 0; i < LOGO_DEPORTE.length; i++) if (LOGO_DEPORTE[i][0].test(t)) return 'club-logo-' + LOGO_DEPORTE[i][1] + '.png';
+    return '';
+  }
+  function detalleJugador(j) {
+    var ts = (j && j.tags || []).map(etiqueta).filter(function (e) { return e.peso >= 2 || /aclaraci|cargo|rol|coordin/i.test(e.grupo); });
+    var de = function (re) { var x = ts.filter(function (e) { return re.test(normNombre(e.grupo)); })[0]; return x ? x.valor : ''; };
+    var acl = de(/aclaraci|cargo|rol|coordin|area/), sector = de(/sector/), contrato = de(/contrato/), activ = de(/activid|disciplina|deporte/);
+    var texto = acl || (normNombre(sector) === 'profesores' ? 'Profe de ' + (activ || contrato) : sector) || activ;
+    var logo = logoDeTexto([acl, activ, normNombre(sector) === 'profesores' ? contrato : '', sector].join(' ')) || 'club-logo-gei.png';
+    return { texto: texto || '', logo: logo };
+  }
+
+  // ================= Trivia de los deportes automática =================
+  var tAuto = null;
+  function autoEst() { var a = G.auto = G.auto || {}; if (!a.cola) a.cola = []; if (!a.espera) a.espera = 8; if (a.cadaTabla == null) a.cadaTabla = 10; a.hechas = a.hechas || 0; return a; }
+  function armarColaAuto() {
+    var pares = [];
+    contenido.rondas.forEach(function (r, ri) { if (!/^act-/.test(r.id)) return; r.items.forEach(function (it, ii) { if (G.hechos.indexOf(ri + '-' + ii) < 0) pares.push([ri, ii]); }); });
+    pares.sort(function () { return Math.random() - 0.5; });
+    // Intercala: nunca dos preguntas seguidas del mismo deporte (si se puede)
+    var cola = [];
+    while (pares.length) {
+      var ant = cola.length ? cola[cola.length - 1][0] : -1, k = pares.findIndex(function (x) { return x[0] !== ant; });
+      cola.push(pares.splice(k < 0 ? 0 : k, 1)[0]);
+    }
+    return cola;
+  }
+  function autoArrancar() {
+    var a = autoEst(); a.cola = armarColaAuto(); a.total = a.cola.length + a.hechas;
+    if (!a.cola.length) { toast('Ya se jugaron todas las preguntas de los deportes.'); return; }
+    a.activo = true; a.pausa = false; autoSiguiente();
+  }
+  function autoSiguiente() {
+    clearTimeout(tAuto);
+    var a = autoEst(); if (!a.activo || a.pausa) return;
+    if (a.hechas && a.cadaTabla && a.hechas % a.cadaTabla === 0 && a.tablaEn !== a.hechas && a.cola.length) {
+      a.tablaEn = a.hechas; irA('ranking'); renderConsolaVivo(); tAuto = setTimeout(autoSiguiente, 10000); return;
+    }
+    var nx = a.cola.shift();
+    if (!nx) { a.activo = false; irA('ranking'); renderConsolaVivo(); toast('🏁 Terminó la trivia de los deportes.', 5000); return; }
+    a.hechas++; rondaVista = nx[0]; lanzar(nx[0], nx[1]); renderConsolaVivo();
+  }
+  function autoDespuesDeRevelar() {
+    var a = G.auto; if (!a || !a.activo || a.pausa) return;
+    clearTimeout(tAuto); tAuto = setTimeout(autoSiguiente, (a.espera || 8) * 1000);
+  }
+  function htmlAutoConsola() {
+    var a = autoEst(), total = 0, hechas = 0;
+    contenido.rondas.forEach(function (r, ri) { if (/^act-/.test(r.id)) r.items.forEach(function (_, ii) { total++; if (G.hechos.indexOf(ri + '-' + ii) >= 0) hechas++; }); });
+    var est = a.activo ? (a.pausa ? '⏸️ En pausa' : '▶️ Andando sola') : (hechas ? '⏹️ Detenida' : '⏹️ Sin empezar');
+    return '<section class="card auto-card"><div class="card-head"><h2>🏅 Trivia de los deportes · automática</h2><p>Lanza sola las ' + total + ' preguntas de todos los deportes, mezcladas al azar. Se revela cuando se termina el tiempo, muestra la respuesta y sigue con la próxima.</p></div>' +
+      '<div class="auto-barra"><div style="width:' + (total ? hechas / total * 100 : 0) + '%"></div></div><p style="margin:6px 0 12px"><b>' + est + '</b> · ' + hechas + ' de ' + total + ' preguntas jugadas</p>' +
+      '<div class="row-actions" style="margin:0 0 12px">' +
+        (!a.activo ? '<button type="button" class="btn btn-gold" id="aArrancar">▶ ' + (hechas ? 'Seguir la trivia' : 'Arrancar la trivia') + '</button>' :
+          (a.pausa ? '<button type="button" class="btn btn-green" id="aSeguir">▶ Seguir</button>' : '<button type="button" class="btn btn-amber" id="aPausa">⏸️ Pausar</button>') + '<button type="button" class="btn btn-red" id="aParar">⏹️ Terminar</button>') +
+      '</div><div class="inline-row" style="flex-wrap:wrap;gap:14px"><label>Segundos mostrando la respuesta <input type="number" id="aEspera" min="3" max="60" value="' + a.espera + '" style="width:60px"></label>' +
+      '<label>Mostrar la tabla cada <input type="number" id="aTabla" min="0" max="30" value="' + a.cadaTabla + '" style="width:56px"> preguntas (0 = nunca)</label></div></section>';
+  }
+  function conectarAutoConsola() {
+    var a = autoEst();
+    if ($('aArrancar')) $('aArrancar').onclick = autoArrancar;
+    if ($('aPausa')) $('aPausa').onclick = function () { a.pausa = true; clearTimeout(tAuto); publicar(); renderConsolaVivo(); };
+    if ($('aSeguir')) $('aSeguir').onclick = function () { a.pausa = false; publicar(); if (G.fase !== 'pregunta') autoSiguiente(); else renderConsolaVivo(); };
+    if ($('aParar')) $('aParar').onclick = function () { if (!confirm('¿Terminar la trivia automática? Las preguntas que faltan quedan sin jugar (después podés seguir).')) return; a.activo = false; a.pausa = false; clearTimeout(tAuto); publicar(); renderConsolaVivo(); };
+    if ($('aEspera')) $('aEspera').onchange = function () { a.espera = Math.max(3, Math.min(60, parseInt(this.value, 10) || 8)); publicar(); };
+    if ($('aTabla')) $('aTabla').onchange = function () { a.cadaTabla = Math.max(0, Math.min(30, parseInt(this.value, 10) || 0)); publicar(); };
+  }
+
+  // ================= Control de Spotify desde la consola =================
+  var spEstado = null;
+  function spControl(accion, valor) {
+    socket.timeout(10000).emit('spotifyControl', { accion: accion, valor: valor }, function (err, r) {
+      if (err || !r || !r.ok) { toast('🎵 ' + esc((r && r.msg) || 'Spotify no respondió.'), 5000); return; }
+      spEstado = r.estado || spEstado; pintarControlSp();
+    });
+  }
+  function htmlControlSp() {
+    return '<div class="sp-control" id="spControl"><div class="sp-ahora" id="spAhora">🎵 Control de Spotify</div><div class="sp-botones">' +
+      '<button type="button" data-sp="ant" title="Tema anterior">⏮</button><button type="button" data-sp="playpausa" title="Pausar / reproducir" id="spPP">⏯</button><button type="button" data-sp="sig" title="Siguiente tema">⏭</button>' +
+      '<span class="sp-vol"><button type="button" data-sp="bajar" title="Bajar volumen">🔉</button><b id="spVol">–</b><button type="button" data-sp="subir" title="Subir volumen">🔊</button></span></div></div>';
+  }
+  function pintarControlSp() {
+    if (!$('spControl')) return;
+    var s = spEstado;
+    $('spAhora').innerHTML = s && s.tema ? (s.sonando ? '▶ ' : '⏸ ') + '<b>' + esc(s.tema.titulo) + '</b> — ' + esc(s.tema.artista) : (s && s.msg ? esc(s.msg) : '🎵 Control de Spotify');
+    $('spVol').textContent = s && s.volumen != null ? s.volumen + '%' : '–';
+    $('spPP').textContent = s && s.sonando ? '⏸' : '▶';
+  }
+  function conectarControlSp() {
+    if (!$('spControl')) return;
+    $('spControl').querySelectorAll('[data-sp]').forEach(function (x) {
+      x.onclick = function () {
+        var q = x.dataset.sp, v = spEstado && spEstado.volumen != null ? spEstado.volumen : 50;
+        if (q === 'playpausa') spControl(spEstado && spEstado.sonando ? 'pausa' : 'play');
+        else if (q === 'subir') spControl('vol', Math.min(100, v + 10));
+        else if (q === 'bajar') spControl('vol', Math.max(0, v - 10));
+        else spControl(q);
+      };
+    });
+    pintarControlSp();
+    if (!spEstado) spControl('estado');
+  }
+
+  // La trivia automática sigue sola después de cada respuesta
+  var revelarBase = revelar;
+  revelar = function () { var antes = G.fase; revelarBase(); if (antes === 'pregunta' && G.fase === 'revelado') autoDespuesDeRevelar(); };
+
   function procesarAccion(a) {
     var eq = a.cliente ? G.clientes[a.cliente] : null;
     switch (a.tipo) {
@@ -2162,6 +2357,7 @@
       case 'foto': return registrarFoto(eq, a.fotoId);
       case 'qr': return reclamarQR(eq, a.codigo);
       case 'bingoElegir': return bingoElegir(a.cliente, a.temas);
+      case 'botonera': return accionBotonera(a);
       case 'bingoMarcar': return bingoMarcar(a.cliente, a.tema);
     }
     return { ok: false, msg: 'Acción desconocida.' };
@@ -2308,15 +2504,16 @@
   // ================= Modo / rol =================
   function activarRol(r) {
     role = r;
-    document.body.classList.remove('mode-pantalla', 'mode-control', 'mode-jugador', 'mode-juez', 'mode-inscripcion');
+    document.body.classList.remove('mode-pantalla', 'mode-control', 'mode-jugador', 'mode-juez', 'mode-inscripcion', 'mode-botonera');
     document.body.classList.add('mode-' + r);
     $('loginScreen').hidden = true;
     $('consola').hidden = r !== 'control';
     $('pantalla').hidden = r !== 'pantalla';
     $('jugador').hidden = r !== 'jugador';
-    $('juez').hidden = r !== 'juez';
+    $('juez').hidden = r !== 'juez' && r !== 'botonera';
     $('inscripcion').hidden = r !== 'inscripcion';
-    if (r === 'juez' || r === 'inscripcion') document.body.classList.add('mode-jugador');
+    if (r === 'juez' || r === 'inscripcion' || r === 'botonera') document.body.classList.add('mode-jugador');
+    if (r === 'botonera') { socket.emit('hola', r); renderBotonera(); return; }
     if (r === 'juez') { try { juezPin = sessionStorage.getItem('lgn-juez'); } catch (e) { } renderJuez(); return; }
     if (r === 'inscripcion') { document.body.classList.add('mode-inscripcion'); renderInscPublica(); return; }
     $('proyectorBtn').hidden = r !== 'control';
@@ -2414,6 +2611,7 @@
     pedirEstadoSpotify();
     if (bingoCfg().lista.length) compartirBingo();
     vigilarSonando();
+    if (G.auto && G.auto.activo && !G.auto.pausa) { if (G.fase === 'revelado') autoDespuesDeRevelar(); else if (G.fase !== 'pregunta') { clearTimeout(tAuto); tAuto = setTimeout(autoSiguiente, 5000); } }
   }
 
   function mostrarTab(t) {
@@ -2569,7 +2767,7 @@
       '<div class="inline-row" style="margin-bottom:12px"><label for="vTiempo">⏱️ Segundos para responder:</label><input type="number" id="vTiempo" min="5" max="300" value="' + (rv.tiempo || 20) + '">' +
       '<label for="vPuntos" style="margin-left:8px">🏆 Puntos a repartir:</label><input type="number" id="vPuntos" min="100" step="100" value="' + (rv.puntos || 1000) + '" style="width:90px"></div>';
 
-    $('tabVivo').innerHTML =
+    $('tabVivo').innerHTML = htmlAutoConsola() +
       '<main class="layout"><section class="cage" aria-label="Control del juego"><div class="cage-inner">' +
         '<div class="ball-window">' + ventana + '</div>' +
         '<div class="stats-row"><div class="stat"><span class="stat-value">' + nResp + '</span><span class="stat-label">respond.</span></div><div class="progress-track"><div class="progress-fill" style="width:' + (total ? nResp / total * 100 : 0) + '%"></div></div><div class="stat"><span class="stat-value">' + total + '</span><span class="stat-label">jugadores</span></div></div>' +
@@ -2588,6 +2786,7 @@
     if ($('vTiempo')) $('vTiempo').onchange = function () { var n = parseInt(this.value, 10); rv.tiempo = (n >= 5 && n <= 300) ? n : 20; this.value = rv.tiempo; guardarContenido(); toast('Tiempo de la ronda: ' + rv.tiempo + ' segundos'); };
     if ($('vPuntos')) $('vPuntos').onchange = function () { var n = parseInt(this.value, 10); rv.puntos = n >= 10 ? n : 1000; this.value = rv.puntos; guardarContenido(); toast('Se reparten ' + fmt(rv.puntos) + ' puntos por pregunta'); };
     $('cRevelar').onclick = revelar;
+    conectarAutoConsola();
     if ($('cVideo')) $('cVideo').onclick = function () { G.verVideo = !G.verVideo; publicar(); };
     $('cRanking').onclick = function () { irA('ranking'); };
     $('cInicio').onclick = function () { irA('inicio'); };
@@ -3034,6 +3233,7 @@
     if ($('sVolver')) $('sVolver').onclick = function () { irA('inicio'); };
     if ($('sMostrar')) $('sMostrar').onclick = function () { irA('sorteo'); };
     $('sCero').onclick = clickCeroSorteo;
+    $('tabSorteo').insertAdjacentHTML('beforeend', htmlBotoneraConsola()); conectarBotoneraConsola();
     if ($('sCeroNo')) $('sCeroNo').onclick = function () { clearTimeout(tCeroSorteo); pasoCeroSorteo = 0; renderSorteo(); };
     T.querySelectorAll('[data-pstar]').forEach(function (b) { b.onclick = function () { var id = b.dataset.pstar; premios().forEach(function (p) { p.principal = p.id === id ? !p.principal : false; }); guardarContenido(); renderSorteo(); }; });
     T.querySelectorAll('[data-pdelp]').forEach(function (b) { b.onclick = function () { contenido.premios = premios().filter(function (p) { return p.id !== b.dataset.pdelp; }); guardarContenido(); renderSorteo(); }; });
@@ -3460,7 +3660,7 @@
     var final = function () {
       cancelAnimationFrame(rafRuleta);
       if (rl.tipo === 'premio') res.innerHTML = '<p class="rl-chico">Se sortea</p>' + (rl.imgs && rl.imgs[rl.idx] ? '<img class="rl-foto" src="' + esc(rl.imgs[rl.idx]) + '" alt="">' : '') + '<p class="rl-grande">🎁 ' + esc(rl.items[rl.idx]) + '</p>';
-      else res.innerHTML = '<p class="rl-chico">¡Salió el número!</p><p class="rl-num">' + esc(rl.items[rl.idx]) + '</p><p class="rl-grande">🎉 ' + esc(so.nombre) + '</p>' + (so.premio ? '<p class="rl-chico">gana ' + esc(so.premio) + '</p>' : '');
+      else res.innerHTML = '<p class="rl-chico">¡Salió el número!</p><p class="rl-num">' + esc(rl.items[rl.idx]) + '</p><p class="rl-grande">🎉 ' + esc(so.nombre) + '</p>' + (so.detalle && (so.detalle.texto || so.detalle.logo) ? '<p class="rl-detalle"><img src="' + esc(so.detalle.logo) + '" alt="">' + esc(so.detalle.texto) + '</p>' : '') + (so.premio ? '<p class="rl-chico">gana ' + esc(so.premio) + '</p>' : '');
       res.classList.add('ver');
       pintarListaSorteo(so, false);
     };
@@ -4368,6 +4568,7 @@
   if (ruta === '/pantalla') activarRol('pantalla');
   else if (ruta === '/jugar') activarRol('jugador');
   else if (ruta === '/jueces') activarRol('juez');
+  else if (ruta === '/botonera') activarRol('botonera');
   else if (ruta === '/inscripcion') activarRol('inscripcion');
   else if (pinGuardado) {
     socket.emit('login', pinGuardado, function (r) { if (r && r.ok) activarRol('control'); else { pinGuardado = null; mostrarLogin(); } });
