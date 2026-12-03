@@ -1082,10 +1082,10 @@
   // Ordenados por precio de referencia en Mercado Libre (dic. 2026)
   var PREMIOS_GEI = [
     ['Smart TV 40"', 'tv40', 1, true, '629013-MLA115994907969_082026'], ['Smart TV 32"', 'tv32', 1, false, '666751-MLA106811130642_022026'],
-    ['Microondas', 'microondas', 1, false, '796744-MLA120891247083_112026'], ['Freidora de aire digital 6,2 L', 'airfryer', 1], ['Juguera eléctrica', 'juguera', 1],
+    ['Microondas', 'microondas', 1, false, '796744-MLA120891247083_112026'], ['Freidora de aire digital 10 L con ventana', 'airfryer-10l', 1], ['Freidora de aire digital 6,2 L', 'airfryer', 1], ['Juguera eléctrica', 'juguera', 1],
     ['Donera eléctrica', 'donera', 1, false, '605105-MLA121553445805_112026'], ['Aspiradora portátil', 'aspiradora', 1],
-    ['Minipimer', 'minipimer', 3, false, '801693-MLA105654952756_012026'], ['Pava eléctrica matera', 'pava', 1, false, '958992-MLA118603219802_102026'],
-    ['Parlante Bluetooth grande', 'parlante-tg649', 2, false, '650195-MLA121496846555_112026'], ['Parlante Bluetooth con luces', 'parlante-tg693', 2], ['Parlante Bluetooth mini', 'parlante-tg697', 3],
+    ['Tostadora eléctrica', 'tostadora', 1, false, '703519-MLA99993467491_112025'], ['Minipimer', 'minipimer', 3, false, '801693-MLA105654952756_012026'], ['Pava eléctrica matera', 'pava', 1, false, '958992-MLA118603219802_102026'],
+    ['Parlante Bluetooth grande', 'parlante-tg649', 2, false, '650195-MLA121496846555_112026'], ['Parlante Bluetooth con luces', 'parlante-tg693', 3], ['Parlante Bluetooth mini', 'parlante-tg697', 3],
     ['Auriculares gamer con micrófono', 'auriculares-gamer', 2, false, '727351-MLU76161000307_052024'], ['Auriculares inalámbricos Bluetooth', 'auriculares-tws', 3, false, '747578-MLA119929938727_102026']
   ];
   function premiosGei() {
@@ -1158,7 +1158,23 @@
     if ((c.version || 1) < 15) (c.premios || []).forEach(function (p) { var m = /D_NQ_NP_2X_([\w-]+)-F\.webp/.exec(p.img || ''); if (m) p.img = '/premios-ml/' + m[1] + '.webp'; });
     // v16: playlist definitiva de la cena y el bingo
     if ((c.version || 1) < 16) { c.bingo = c.bingo || {}; c.bingo.link = PLAYLIST_NOCHE_V16; c.bingo.lista = []; c.bingo.playlist = null; }
-    c.version = 16;
+    // v17: 3 premios nuevos (freidora 10 L con ventana, tostadora y un parlante con luces más)
+    if ((c.version || 1) < 17 && c.premios) {
+      var nuevoPr = function (nombre, archivo, n, ml, antesDe) {
+        var it = { id: 'pg-' + archivo + '-' + n, nombre: nombre, img: ml ? '/premios-ml/' + ml + '.webp' : '/premios/' + archivo + '.jpg', alt: '/premios/' + archivo + '.jpg', principal: false };
+        if (c.premios.some(function (x) { return x.id === it.id; })) return;
+        var i = c.premios.findIndex(function (x) { return x.nombre === antesDe; });
+        if (i < 0) i = c.premios.findIndex(function (x) { return !x.principal; }) >= 0 ? c.premios.length : 0;
+        c.premios.splice(i, 0, it);
+      };
+      nuevoPr('Freidora de aire digital 10 L con ventana', 'airfryer-10l', 1, '', 'Freidora de aire digital 6,2 L');
+      nuevoPr('Tostadora eléctrica', 'tostadora', 1, '703519-MLA99993467491_112025', 'Minipimer');
+      nuevoPr('Parlante Bluetooth con luces', 'parlante-tg693', 3, '', 'Parlante Bluetooth mini');
+      // Dicha: la tostadora y el parlante sí; la freidora nueva no
+      var rg = c.reglasS; if (rg && rg.D && rg.D.indexOf('Tostadora eléctrica') < 0) rg.D.push('Tostadora eléctrica');
+      if (rg && rg.D) rg.D = rg.D.filter(function (n) { return n !== 'Freidora de aire digital 10 L con ventana'; });
+    }
+    c.version = 17;
     return c;
   }
   contenido = migrarContenido(contenido); lsSet('contenido', contenido);
@@ -1757,7 +1773,7 @@
     return function (c) { var j = G.jugadores[c]; return (j && extra[j.equipoId]) || 1; };
   }
   function grupoDe(c) { var j = G.jugadores[c]; if (!j) return ''; if (j.grupoS) return j.grupoS; var inv = j.invitado && invitados().filter(function (x) { return x.id === j.invitado; })[0]; return inv && inv.grupoS || ''; }
-  var DICHA_NO = ['Freidora de aire digital 6,2 L', 'Microondas', 'Smart TV 32"'];
+  var DICHA_NO = ['Freidora de aire digital 6,2 L', 'Freidora de aire digital 10 L con ventana', 'Microondas', 'Smart TV 32"'];
   function reglasSorteo() { return contenido.reglasS = contenido.reglasS || {}; }
   function puedeLlevar(c, pr) {
     if (!pr) return true;
