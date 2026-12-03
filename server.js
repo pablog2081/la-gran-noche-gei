@@ -128,6 +128,21 @@ app.get('/vendor/qrcode.js', (req, res) => res.sendFile(require.resolve('qrcode-
 app.get('/api/info', (req, res) => res.json({ base: baseUrl(req) }));
 app.use('/fotos', express.static(DIR_FOTOS, { maxAge: '1d' }));
 app.use('/imagenes', express.static(DIR_IMAGENES, { maxAge: '7d' }));
+// Fotos de los premios: se bajan una vez de Mercado Libre y se sirven desde acá (sin depender del celular/compu)
+const cacheFotos = new Map();
+app.get('/premios-ml/:id.webp', async (req, res) => {
+  const id = String(req.params.id || '').replace(/[^\w-]/g, '');
+  try {
+    let f = cacheFotos.get(id);
+    if (!f) {
+      const r = await fetch('https://http2.mlstatic.com/D_NQ_NP_2X_' + id + '-F.webp');
+      if (!r.ok) throw new Error('ml ' + r.status);
+      f = { tipo: r.headers.get('content-type') || 'image/webp', buf: Buffer.from(await r.arrayBuffer()) };
+      cacheFotos.set(id, f);
+    }
+    res.set('Content-Type', f.tipo); res.set('Cache-Control', 'public, max-age=604800'); res.send(f.buf);
+  } catch (e) { res.status(404).end(); }
+});
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ---------- Spotify: la cuenta del organizador, para sumar a la playlist los temas que eligen los jugadores ----------

@@ -1066,21 +1066,21 @@
   function premiosGei() {
     var out = [];
     PREMIOS_GEI.forEach(function (p) {
-      var local = '/premios/' + p[1] + '.jpg', web = p[4] ? 'https://http2.mlstatic.com/D_NQ_NP_2X_' + p[4] + '-F.webp' : '';
+      var local = '/premios/' + p[1] + '.jpg', web = p[4] ? '/premios-ml/' + p[4] + '.webp' : '';
       for (var i = 0; i < p[2]; i++) out.push({ id: 'pg-' + p[1] + '-' + (i + 1), nombre: p[0], img: web || local, alt: local, principal: !!p[3] });
     });
     return out;
   }
   // Si una foto de internet no carga, se usa la de respaldo
   document.addEventListener('error', function (ev) {
-    var im = ev.target; if (!im || im.tagName !== 'IMG' || !/mlstatic\.com/.test(im.src)) return;
-    var m = /D_NQ_NP_2X_([\w-]+)-F\.webp/.exec(im.src), p = m && PREMIOS_GEI.filter(function (x) { return x[4] === m[1]; })[0];
+    var im = ev.target; if (!im || im.tagName !== 'IMG' || !/mlstatic\.com|premios-ml/.test(im.src)) return;
+    var m = /(?:D_NQ_NP_2X_|premios-ml\/)([\w-]+?)(?:-F)?\.webp/.exec(im.src), p = m && PREMIOS_GEI.filter(function (x) { return x[4] === m[1]; })[0];
     if (p) im.src = '/premios/' + p[1] + '.jpg';
   }, true);
   CONTENIDO_DEFAULT.premios = premiosGei();
   puntajeSugerido(CONTENIDO_DEFAULT);
   var CAMBIOS_V6 = {"abasquet1": {"texto": "En el básquet argentino, ¿cuántos minutos (tiempos muertos) puede pedir cada equipo por partido, sin contar el suplementario?", "opciones": ["4", "5", "6", "8"], "correcta": 1, "dato": "Son 2 en la primera mitad y 3 en la segunda."}, "abasquet2": {"texto": "Desde que tiene la posesión de la pelota, ¿cuántos segundos tiene un equipo para pasar la mitad de la cancha?", "opciones": ["5", "8", "10", "12"], "correcta": 1, "dato": ""}, "afutbol1": {"texto": "¿Cuántas categorías tiene compitiendo en baby fútbol el Club GEI?", "opciones": ["4", "5", "6", "8"], "correcta": 2, "dato": ""}, "afutbol2": {"texto": "¿Cuánto dura un tiempo en baby fútbol?", "opciones": ["10 minutos", "15 minutos", "20 minutos", "25 minutos"], "correcta": 1, "dato": ""}, "ahockeyso2": {"texto": "¿Quién fue la referente absoluta de Las Leonas?", "opciones": ["Carla Rebecchi", "Delfina Merino", "Luciana Aymar", "Agustina Albertarrio"], "correcta": 2, "dato": "Fue elegida 8 veces la mejor jugadora del mundo."}, "arugby2": {"texto": "¿Cómo se llamaba el jugador de Los Pumas que fue figura y capitán desde 1977?", "opciones": ["Agustín Pichot", "Hugo Porta", "Felipe Contepomi", "Juan Martín Hernández"], "correcta": 1, "dato": ""}};
-  CONTENIDO_DEFAULT.version = 14;
+  CONTENIDO_DEFAULT.version = 15;
   var contenido = lsGet('contenido') || clone(CONTENIDO_DEFAULT);
   var G = lsGet('estado') || estadoInicial();
   // El escudo del GEI pasó a ser el predeterminado: se aplica una vez en las consolas que ya tenían otro guardado
@@ -1128,7 +1128,9 @@
       var d14 = c.rondas.filter(function (r) { return r.id === 'descubri'; })[0];
       if (d14) d14.items.forEach(function (it) { var v = VIDEOS_DESCUBRI.filter(function (x) { return x.video === it.video; })[0]; if (v) it.desde = v.desde; });
     }
-    c.version = 14;
+    // v15: fotos de premios desde el sitio (sin depender de internet)
+    if ((c.version || 1) < 15) (c.premios || []).forEach(function (p) { var m = /D_NQ_NP_2X_([\w-]+)-F\.webp/.exec(p.img || ''); if (m) p.img = '/premios-ml/' + m[1] + '.webp'; });
+    c.version = 15;
     return c;
   }
   contenido = migrarContenido(contenido); lsSet('contenido', contenido);
@@ -1331,7 +1333,7 @@
     var pesosE = {}, pesosJ = {}, detalle = [];
     Object.keys(G.equipos).forEach(function (id) {
       var e = G.equipos[id], lista = porEquipo[id] || [];
-      var n = Math.max((e.integrantes || []).length, lista.length);
+      var n = Math.max((e.integrantes || []).filter(function (x) { var jj = G.jugadores[x.cliente]; return !(jj && jj.manual); }).length, lista.length);
       if (!n) return;
       var tProm = lista.length ? lista.reduce(function (s, x) { return s + x.a.t; }, 0) / lista.length : 0;
       var d = { id: id, nombre: e.nombre, color: e.color, n: n, resp: lista.length, tProm: Math.round(tProm / 100) / 10, pts: 0 };
@@ -1685,7 +1687,9 @@
       irA('sorteo'); return;
     }
     var aptos = pool.filter(function (x) { return puedeLlevar(x, pr0); });
-    var c = (aptos.length ? aptos : pool)[Math.floor(Math.random() * (aptos.length ? aptos : pool).length)];
+    var cand = aptos.length ? aptos : pool, peso = pesoSorteo();
+    var tot = cand.reduce(function (s, x) { return s + peso(x); }, 0), r = Math.random() * tot, c = cand[cand.length - 1];
+    for (var k = 0; k < cand.length; k++) { r -= peso(cand[k]); if (r <= 0) { c = cand[k]; break; } }
     // La ruleta muestra hasta 72 números (si hay más, una muestra al azar que incluye al ganador)
     var vis = pool.filter(function (x) { return x !== c; }).sort(function () { return Math.random() - 0.5; }).slice(0, 71);
     vis.push(c);
@@ -1703,16 +1707,25 @@
     var r = reglasSorteo(), cuenta = {}; invitados().forEach(function (x) { if (x.grupoS) cuenta[x.grupoS] = (cuenta[x.grupoS] || 0) + 1; });
     return '<details class="card" style="padding:12px 16px"><summary style="cursor:pointer;font-weight:700">⚙️ Ajustes del sorteo</summary>' +
       '<p class="muted" style="font-size:13px;margin:10px 0">Grupos de la lista: ' + Object.keys(cuenta).sort().map(function (g) { return '<b>' + esc(g) + '</b> (' + cuenta[g] + ')'; }).join(' · ') + '. El principal: solo grupo 1. Grupo D: solo los premios tildados.</p>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:6px 16px">' + nombresPremios().map(function (n) { return '<label style="font-size:14px"><input type="checkbox" data-rgd="' + esc(n) + '"' + (!r.D || r.D.indexOf(n) >= 0 ? ' checked' : '') + '> ' + esc(n) + '</label>'; }).join('') + '</div></details>';
+      '<div style="display:flex;flex-wrap:wrap;gap:6px 16px">' + nombresPremios().map(function (n) { return '<label style="font-size:14px"><input type="checkbox" data-rgd="' + esc(n) + '"' + ((r.D ? r.D.indexOf(n) >= 0 : DICHA_NO.indexOf(n) < 0) ? ' checked' : '') + '> ' + esc(n) + '</label>'; }).join('') + '</div></details>';
+  }
+  // Cuando ya hay resultados finales, el equipo ganador tiene 10 % más de chances y el segundo 5 %
+  function pesoSorteo() {
+    var ja = G.juezAplicado || {}, hayFinal = G.resModo === 'final' || juecesCfg().pruebas.some(function (p) { return p.grupo !== 'coreo' && ja[p.id]; });
+    if (!hayFinal || contenido.bonusSorteo === false) return function () { return 1; };
+    var orden = resultadosEquipos('final').filas.map(function (f) { return f.id; });
+    var extra = {}; if (orden[0]) extra[orden[0]] = 1.10; if (orden[1]) extra[orden[1]] = 1.05;
+    return function (c) { var j = G.jugadores[c]; return (j && extra[j.equipoId]) || 1; };
   }
   function grupoDe(c) { var j = G.jugadores[c]; if (!j) return ''; if (j.grupoS) return j.grupoS; var inv = j.invitado && invitados().filter(function (x) { return x.id === j.invitado; })[0]; return inv && inv.grupoS || ''; }
+  var DICHA_NO = ['Freidora de aire digital 6,2 L', 'Microondas', 'Smart TV 32"'];
   function reglasSorteo() { return contenido.reglasS = contenido.reglasS || {}; }
   function puedeLlevar(c, pr) {
     if (!pr) return true;
     var g = grupoDe(c), hayGrupos = invitados().some(function (x) { return x.grupoS; });
     if (!hayGrupos) return true;
     if (pr.principal) return g === '1';
-    if (g === 'D') { var r = reglasSorteo(); return !r.D || r.D.indexOf(pr.nombre) >= 0; }
+    if (g === 'D') { var r = reglasSorteo(); return r.D ? r.D.indexOf(pr.nombre) >= 0 : DICHA_NO.indexOf(pr.nombre) < 0; }
     return true;
   }
   // Si el ganador no está, se sortea de nuevo el mismo premio
@@ -1994,7 +2007,7 @@
     ids.forEach(function (id, i) { if (valores[id] !== ant) { puesto = i; ant = valores[id]; } out[id] = valores[id] > 0 ? (PUNTOS_PUESTO[puesto] || 0) : 0; });
     return out;
   }
-  function tamEquipo(id) { return Math.max(1, (G.equipos[id].integrantes || []).filter(function (x) { var j = G.jugadores[x.cliente]; return j && !j.bot; }).length); }
+  function tamEquipo(id) { return Math.max(1, (G.equipos[id].integrantes || []).filter(function (x) { var j = G.jugadores[x.cliente]; return j && !j.bot && !j.manual; }).length); }
   function valoresBingo() {
     var e = bingoEst(), v = {};
     EQUIPOS_FIJOS.forEach(function (f) { v[f.id] = 0; });
@@ -2038,8 +2051,17 @@
       juegos.forEach(function (pr) { juegosEq[pr.id] = (ja[pr.id] || {})[f.id] || 0; });
       coreos.forEach(function (pr) { coreo += (ja[pr.id] || {})[f.id] || 0; });
       var bingo = (ra.bingo || {})[f.id] || 0, desc = (ra.descubri || {})[f.id] || 0, trivia = e.puntos - aire - bingo - desc;
-      return { id: f.id, nombre: f.nombre, color: f.color, trivia: trivia, bingo: bingo, descubri: desc, coreo: coreo, juegos: juegosEq, total: modo === 'final' ? e.puntos : trivia + bingo + desc + coreo };
-    }).sort(function (a, b) { return b.total - a.total; });
+      return { id: f.id, nombre: f.nombre, color: f.color, trivia: trivia, bingo: bingo, descubri: desc, coreo: coreo, juegos: juegosEq };
+    });
+    // Puntaje parejo: cada juego reparte 300 / 200 / 100 entre 1º, 2º y 3º (los empates comparten el mejor puesto)
+    var rk = function (campo) { var v = {}; filas.forEach(function (x) { v[x.id] = x[campo]; }); return puntosPorRanking(v); };
+    var pTri = rk('trivia'), pCor = rk('coreo');
+    filas.forEach(function (x) {
+      x.triviaBruto = x.trivia; x.coreoBruto = x.coreo; x.trivia = pTri[x.id] || 0; x.coreo = pCor[x.id] || 0;
+      var jg = 0; juegos.forEach(function (pr) { jg += x.juegos[pr.id] || 0; });
+      x.total = x.trivia + x.bingo + x.descubri + x.coreo + (modo === 'final' ? jg : 0);
+    });
+    filas.sort(function (a, b) { return b.total - a.total; });
     return { modo: modo || 'parcial', filas: filas, hayCoreo: coreos.some(function (p) { return ja[p.id]; }), juegos: modo === 'final' ? juegos.map(function (pr) { return { id: pr.id, nombre: pr.nombre }; }) : [] };
   }
   function mostrarResultados(modo) { G.resModo = modo; irA('resultados'); }
@@ -3500,9 +3522,19 @@
     box.innerHTML = (l.length ? '<div class="inv-grid">' + vis.slice(0, 400).map(function (x) {
       var c = por[x.id], j = c && G.jugadores[c];
       var gt = grupoTexto(x.tags);
-      return '<div class="inv-row' + (j ? ' ok' : '') + '"><span class="nom">' + esc(x.nombre) + (gt ? '<small class="inv-grupo">' + esc(gt) + '</small>' : '') + '</span><span class="est">' + (j ? '✅ #' + j.numero : '—') + '</span><button type="button" class="btn-mini danger" data-invdel="' + x.id + '" aria-label="Quitar de la lista">✕</button></div>';
+      return '<div class="inv-row' + (j ? ' ok' : '') + '"><span class="nom">' + esc(x.nombre) + (gt ? '<small class="inv-grupo">' + esc(gt) + '</small>' : '') + '</span><span class="est">' + (j ? (j.manual ? '✋ ' : '✅ ') + '#' + j.numero + (j.manual && j.equipoId && G.equipos[j.equipoId] ? ' · ' + esc(G.equipos[j.equipoId].nombre) : '') : '<button type="button" class="btn-mini" data-invpres="' + x.id + '" title="Para quien no tiene celular o no quiere jugar: participa del sorteo y de los juegos de equipo">✋ Presente</button>') + '</span><button type="button" class="btn-mini danger" data-invdel="' + x.id + '" aria-label="Quitar de la lista">✕</button></div>';
     }).join('') + '</div>' + (vis.length > 400 ? '<p class="hint">Mostrando 400 de ' + vis.length + '. Usá el buscador.</p>' : '') : '<p class="muted" style="margin:0">Si no cargás lista, cada jugador escribe su nombre a mano.</p>') +
       (sueltos.length ? '<p class="hint" style="margin-top:12px">Entraron sin estar en la lista: ' + sueltos.map(function (c) { return esc(G.jugadores[c].nombre); }).join(', ') + '</p>' : '');
+    box.querySelectorAll('[data-invpres]').forEach(function (b) {
+      b.onclick = function () {
+        var inv = invitados().filter(function (x) { return x.id === b.dataset.invpres; })[0]; if (!inv) return;
+        var cl = 'manual-' + inv.id, r = unirse(inv.nombre, cl, inv.id);
+        if (!r.ok) { toast(esc(r.msg)); return; }
+        G.jugadores[cl].manual = true; publicar(); renderInvitadosLista();
+        var j = G.jugadores[cl], e = j.equipoId && G.equipos[j.equipoId];
+        toast('✋ ' + esc(inv.nombre) + ' quedó presente · número ' + j.numero + (e ? ' · equipo ' + esc(e.nombre) : ''), 6000);
+      };
+    });
     box.querySelectorAll('[data-invdel]').forEach(function (b) {
       b.onclick = function () { contenido.invitados = invitados().filter(function (x) { return x.id !== b.dataset.invdel; }); guardarContenido(); compartirListas(true); renderInvitadosLista(); };
     });
@@ -3551,7 +3583,7 @@
     var bloquear = function (fn) { return function () { if (enGiro()) { toast('Esperá a que termine de girar la ruleta.'); return; } fn(); }; };
     if ($('sPremio')) $('sPremio').onclick = bloquear(sortearPremio);
     if ($('sNumero')) $('sNumero').onclick = bloquear(sortearNumero);
-    T.querySelectorAll('[data-rgd]').forEach(function (x) { x.onchange = function () { var r = reglasSorteo(); var nom = x.dataset.rgd; r.D = r.D || nombresPremios(); if (x.checked) { if (r.D.indexOf(nom) < 0) r.D.push(nom); } else r.D = r.D.filter(function (n) { return n !== nom; }); guardarContenido(); }; });
+    T.querySelectorAll('[data-rgd]').forEach(function (x) { x.onchange = function () { var r = reglasSorteo(); var nom = x.dataset.rgd; r.D = r.D || nombresPremios().filter(function (n) { return DICHA_NO.indexOf(n) < 0; }); if (x.checked) { if (r.D.indexOf(nom) < 0) r.D.push(nom); } else r.D = r.D.filter(function (n) { return n !== nom; }); guardarContenido(); }; });
     if ($('sExcel')) $('sExcel').onclick = function () { exportarInscriptos(part, so); };
     if ($('sNumeroSuelto')) $('sNumeroSuelto').onclick = bloquear(function () { so.premioActual = null; sortearNumero(); });
     if ($('sPrincipal')) $('sPrincipal').onclick = bloquear(jugarPrincipal);
