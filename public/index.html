@@ -577,6 +577,10 @@
   .sp-botones { display: flex; align-items: center; gap: 8px; }
   .sp-botones button { background: #1DB954; color: #000; border: none; border-radius: 50%; width: 44px; height: 44px; font-size: 20px; cursor: pointer; }
   .sp-vol { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; } .sp-vol b { min-width: 42px; text-align: center; }
+  #pActivar { position: fixed; inset: 0; z-index: 90; background: rgba(8,20,35,.82); display: flex; align-items: center; justify-content: center; }
+  #pActivar button { display: flex; flex-direction: column; align-items: center; gap: 1.6vh; padding: 5vh 6vw; border: none; border-radius: 4vh; background: var(--gold); color: var(--on-gold); font: inherit; cursor: pointer; box-shadow: 0 2vh 6vh rgba(0,0,0,.5); }
+  #pActivar span { font-size: 14vh; line-height: 1; } #pActivar b { font-size: 5vh; } #pActivar small { font-size: 2.6vh; opacity: .85; }
+  .adv-estado { background: color-mix(in srgb, var(--gold) 14%, transparent); border-radius: 12px; padding: 12px 14px; font-size: 16px; }
   .rl-foto { display: block; width: 40vh; height: 28vh; max-width: 100%; box-sizing: border-box; padding: 1.2vh; margin: 1vh auto; align-self: center; border-radius: 1.6vh; background: #fff; box-shadow: 0 1vh 3vh rgba(0,0,0,.35); object-fit: contain; object-position: center; flex: none; }
   .rl-principal .rl-foto { width: 34vh; height: 26vh; }
   .rl-mini { height: 6vh; width: 6vh; object-fit: contain; border-radius: 1vh; background: #fff; vertical-align: middle; margin-right: 1vw; }
@@ -727,6 +731,7 @@
     <button type="button" class="game-tab" data-tab="inicio">🏠 Inicio</button>
     <button type="button" class="game-tab" data-tab="vivo">🧠 Juego en vivo</button>
     <button type="button" class="game-tab" data-tab="bingo">🎶 Bingo</button>
+    <button type="button" class="game-tab" data-tab="adivina">🎧 Adiviná el tema</button>
     <button type="button" class="game-tab" data-tab="preguntas">✏️ Preguntas</button>
     <button type="button" class="game-tab" data-tab="invitados">📋 Invitados</button>
     <button type="button" class="game-tab" data-tab="equipos">👥 Equipos</button>
@@ -741,6 +746,7 @@
   <div id="tabInicio" class="tab-page"></div>
   <div id="tabVivo" class="tab-page" hidden></div>
   <div id="tabBingo" class="tab-page" hidden></div>
+  <div id="tabAdivina" class="tab-page" hidden></div>
   <div id="tabPreguntas" class="tab-page" hidden></div>
   <div id="tabInscripcion" class="tab-page" hidden></div>
   <div id="tabInvitados" class="tab-page" hidden></div>
@@ -907,7 +913,7 @@
         { id: 'm9', tipo: 'emoji', texto: '👀🚫👀❤️💔', opciones: ['Ojos que no ven, corazón que no siente', 'Ojo por ojo, diente por diente', 'El amor es ciego', 'Lejos de los ojos, lejos del corazón'], correcta: 0 },
         { id: 'm10', tipo: 'emoji', texto: '🚫✨💰💲', opciones: ['El tiempo es oro', 'No es oro todo lo que reluce', 'El dinero no hace la felicidad', 'Más vale maña que fuerza'], correcta: 1 }
       ] },
-      { id: 'r8', nombre: 'Descubrí el tema', tipo: 'preguntas', tiempo: 30, doble: false, items: [
+      { id: 'r8', nombre: 'Adiviná el tema', tipo: 'preguntas', tiempo: 30, doble: false, items: [
         { id: 's1', tipo: 'tema', tema: 'tambo', desde: 0, texto: '¿Qué tema está sonando?', opciones: ['Tambo Tambo - La Cumbita', 'Alcides - Violeta', 'Soda Stereo - De Música Ligera', 'Los Redondos - Jijiji'], correcta: 0 },
         { id: 's2', tipo: 'tema', tema: 'startmeup', desde: 0, texto: '¿Qué tema está sonando?', opciones: ["The Rolling Stones - (I Can't Get No) Satisfaction", 'The Rolling Stones - Start Me Up', 'Daddy Yankee - BZRP Music Sessions #66', 'Tambo Tambo - La Cumbita'], correcta: 1 },
         { id: 's3', tipo: 'tema', tema: 'violeta', desde: 0, texto: '¿Qué tema está sonando?', opciones: ['Los Redondos - Jijiji', 'Tambo Tambo - La Cumbita', 'Alcides - Violeta', 'The Rolling Stones - Start Me Up'], correcta: 2 },
@@ -1027,10 +1033,10 @@
     });
     return c;
   }
-  // La noche: las preguntas de cada deporte y después Descubrí el tema (sale de la playlist del bingo)
-  // Descubrí el tema: los videos que mandó Pablo (suena la intro, adivinan, y después se pasa el video para bailar)
+  // La noche: las preguntas de cada deporte y después Adiviná el tema (sale de la playlist del bingo)
+  // Adiviná el tema: los videos que mandó Pablo (suena la intro, adivinan, y después se pasa el video para bailar)
   var VIDEOS_DESCUBRI = [{"id": "dv-ymca", "tipo": "tema", "video": "ymca", "desde": 0, "texto": "¿Qué tema es?", "opciones": ["Celebration — Kool & The Gang", "In the Navy — Village People", "YMCA — Village People", "Macho Man — Village People"], "correcta": 2}, {"id": "dv-gangnam", "tipo": "tema", "video": "gangnam", "desde": 4, "texto": "¿Qué tema es?", "opciones": ["Gentleman — PSY", "Harlem Shake — Baauer", "Party Rock Anthem — LMFAO", "Gangnam Style — PSY"], "correcta": 3}, {"id": "dv-provocame", "tipo": "tema", "video": "provocame", "desde": 0, "texto": "¿Qué tema es?", "opciones": ["Torero — Chayanne", "Provócame — Chayanne", "Tiempo de vals — Chayanne", "Salomé — Chayanne"], "correcta": 1}, {"id": "dv-asereje", "tipo": "tema", "video": "asereje", "desde": 3, "texto": "¿Qué tema es?", "opciones": ["Mueve la colita — El Símbolo", "Lambada — Kaoma", "Aserejé — Las Ketchup", "La Bomba — King África"], "correcta": 2}, {"id": "dv-meneaito", "tipo": "tema", "video": "meneaito", "desde": 1, "texto": "¿Qué tema es?", "opciones": ["El Venao — Los Cantantes", "El Meneaíto — Gaby", "El Tiburón — Proyecto Uno", "La Bomba — King África"], "correcta": 1}, {"id": "dv-macarena", "tipo": "tema", "video": "macarena", "desde": 0, "texto": "¿Qué tema es?", "opciones": ["Lambada — Kaoma", "La Vaca Lola — Canciones infantiles", "Macarena — Los del Río", "Mambo No. 5 — Lou Bega"], "correcta": 2}];
-  var DESCUBRI_DEFAULT = { id: 'descubri', nombre: '🎧 Descubrí el tema', tipo: 'preguntas', tiempo: 15, doble: false, ranking: true, items: VIDEOS_DESCUBRI };
+  var DESCUBRI_DEFAULT = { id: 'descubri', nombre: '🎧 Adiviná el tema', tipo: 'preguntas', tiempo: 15, doble: false, ranking: true, items: VIDEOS_DESCUBRI };
   CONTENIDO_DEFAULT.rondas = RONDAS_ACTIVIDADES.filter(function (r) { return /^act-/.test(r.id); }).concat([clone(DESCUBRI_DEFAULT)]);
   // Premios del sorteo, de mejor a peor (el TV de 40" es el principal y se sortea al final)
   // [nombre, archivo local (recorte de la foto de la caja), cantidad, principal, foto de Mercado Libre]
@@ -1060,7 +1066,7 @@
   CONTENIDO_DEFAULT.premios = premiosGei();
   puntajeSugerido(CONTENIDO_DEFAULT);
   var CAMBIOS_V6 = {"abasquet1": {"texto": "En el básquet argentino, ¿cuántos minutos (tiempos muertos) puede pedir cada equipo por partido, sin contar el suplementario?", "opciones": ["4", "5", "6", "8"], "correcta": 1, "dato": "Son 2 en la primera mitad y 3 en la segunda."}, "abasquet2": {"texto": "Desde que tiene la posesión de la pelota, ¿cuántos segundos tiene un equipo para pasar la mitad de la cancha?", "opciones": ["5", "8", "10", "12"], "correcta": 1, "dato": ""}, "afutbol1": {"texto": "¿Cuántas categorías tiene compitiendo en baby fútbol el Club GEI?", "opciones": ["4", "5", "6", "8"], "correcta": 2, "dato": ""}, "afutbol2": {"texto": "¿Cuánto dura un tiempo en baby fútbol?", "opciones": ["10 minutos", "15 minutos", "20 minutos", "25 minutos"], "correcta": 1, "dato": ""}, "ahockeyso2": {"texto": "¿Quién fue la referente absoluta de Las Leonas?", "opciones": ["Carla Rebecchi", "Delfina Merino", "Luciana Aymar", "Agustina Albertarrio"], "correcta": 2, "dato": "Fue elegida 8 veces la mejor jugadora del mundo."}, "arugby2": {"texto": "¿Cómo se llamaba el jugador de Los Pumas que fue figura y capitán desde 1977?", "opciones": ["Agustín Pichot", "Hugo Porta", "Felipe Contepomi", "Juan Martín Hernández"], "correcta": 1, "dato": ""}};
-  CONTENIDO_DEFAULT.version = 11;
+  CONTENIDO_DEFAULT.version = 12;
   var contenido = lsGet('contenido') || clone(CONTENIDO_DEFAULT);
   var G = lsGet('estado') || estadoInicial();
   // El escudo del GEI pasó a ser el predeterminado: se aplica una vez en las consolas que ya tenían otro guardado
@@ -1086,7 +1092,7 @@
       var ult = -1; c.rondas.forEach(function (r, i) { if (/^act-/.test(r.id)) ult = i; });
       Array.prototype.splice.apply(c.rondas, [ult + 1, 0].concat(nuevas));
     }
-    // v8: noche simplificada (deportes + Descubrí el tema) y los premios del sorteo con foto
+    // v8: noche simplificada (deportes + Adiviná el tema) y los premios del sorteo con foto
     if ((c.version || 1) < 8) {
       var desc = c.rondas.filter(function (r) { return r.id === 'descubri'; })[0] || clone(DESCUBRI_DEFAULT);
       c.rondas = c.rondas.filter(function (r) { return /^act-/.test(r.id); }).concat([desc]);
@@ -1094,9 +1100,10 @@
     }
     // v9: premios ordenados por precio y con fotos de Mercado Libre
     if ((c.version || 1) < 10) c.premios = premiosGei();   // v10: premios sin marcas
-    // v11: Descubrí el tema con los videos
+    // v11: Adiviná el tema con los videos
     if ((c.version || 1) < 11) { var dsc = c.rondas.filter(function (r) { return r.id === 'descubri'; })[0]; if (dsc) dsc.items = clone(VIDEOS_DESCUBRI); else c.rondas.push(clone(DESCUBRI_DEFAULT)); }
-    c.version = 11;
+    if ((c.version || 1) < 12) c.rondas.forEach(function (r) { if (r.id === 'descubri') r.nombre = '🎧 Adiviná el tema'; });
+    c.version = 12;
     return c;
   }
   contenido = migrarContenido(contenido); lsSet('contenido', contenido);
@@ -1318,7 +1325,7 @@
     });
     G.ultimos = repartir(pool, pesosE);
     G.ultimosJ = repartir(pool, pesosJ);
-    // Juegos por ranking (Descubrí el tema): no reparte puntos acá, cuenta aciertos para el ranking final
+    // Juegos por ranking (Adiviná el tema): no reparte puntos acá, cuenta aciertos para el ranking final
     if (r.ranking) {
       var dd = descEst(); dd.jugadas++;
       Object.keys(G.resp).forEach(function (c) { if (G.resp[c].valor === it.correcta) dd.aciertos[c] = (dd.aciertos[c] || 0) + 1; });
@@ -1777,7 +1784,7 @@
     return { ok: true };
   }
 
-  // ================= Bingo musical + Descubrí el tema =================
+  // ================= Bingo musical + Adiviná el tema =================
   // Cada jugador elige 4 temas de la playlist de la noche; cuando suenan, los marca en el celu.
   var PLAYLIST_NOCHE = 'https://open.spotify.com/playlist/7vsjNHfxRvnAKFMaejwwGL';
   var PUNTOS_PUESTO = [300, 200, 100];
@@ -1829,8 +1836,8 @@
     var i = contenido.rondas.findIndex(function (r) { return r.id === 'descubri'; });
     if (i >= 0) rondaVista = i;
     G.fase = 'inicio'; publicar(); vigilarSonando();
-    mostrarTab('vivo');
-    toast('⏸️ Bingo en pausa. Lanzá las preguntas de 🎧 Descubrí el tema.', 6000);
+    mostrarTab('adivina');
+    toast('⏸️ Bingo en pausa. Lanzá las preguntas de 🎧 Adiviná el tema.', 6000);
   }
   // Mira cada 4 segundos qué suena en Spotify y lo pone en pantalla
   function vigilarSonando() {
@@ -1946,14 +1953,14 @@
   }
   function bingoTerminar() {
     var e = bingoEst();
-    if (!confirm('¿Terminar el bingo musical y sumar los puntos a los equipos (300 / 200 / 100)? También se puntúa Descubrí el tema.')) return;
+    if (!confirm('¿Terminar el bingo musical y sumar los puntos a los equipos (300 / 200 / 100)? También se puntúa Adiviná el tema.')) return;
     if (G.fase === 'pregunta') revelar();
     e.estado = 'fin'; clearInterval(timerSonando);
     aplicarRanking('bingo', puntosPorRanking(valoresBingo()));
     aplicarRanking('descubri', puntosPorRanking(valoresDescubri()));
     G.resModo = 'parcial'; G.fase = 'resultados'; publicar(); renderBingo();
   }
-  // Resultados: 'parcial' = trivia + bingo + Descubrí el tema; 'final' = eso + los 3 juegos de los jueces
+  // Resultados: 'parcial' = trivia + bingo + Adiviná el tema; 'final' = eso + los 3 juegos de los jueces
   function resultadosEquipos(modo) {
     var ra = G.rankAplicado || {}, ja = G.juezAplicado || {}, pruebas = juecesCfg().pruebas;
     var filas = EQUIPOS_FIJOS.map(function (f) {
@@ -1980,10 +1987,10 @@
       cartones: cart, marcas: marc
     };
   }
-  // --- Descubrí el tema: preguntas al azar de la playlist, con 3 opciones parecidas ---
+  // --- Adiviná el tema: preguntas al azar de la playlist, con 3 opciones parecidas ---
   function armarDescubri() {
     var b = bingoCfg(), r = contenido.rondas.filter(function (x) { return x.id === 'descubri'; })[0];
-    if (!r) { r = { id: 'descubri', nombre: '🎧 Descubrí el tema', tipo: 'preguntas', tiempo: 15, doble: false, ranking: true, items: [] }; contenido.rondas.push(r); }
+    if (!r) { r = { id: 'descubri', nombre: '🎧 Adiviná el tema', tipo: 'preguntas', tiempo: 15, doble: false, ranking: true, items: [] }; contenido.rondas.push(r); }
     if (b.lista.length < 4) { toast('Hacen falta al menos 4 temas en la playlist.'); return; }
     var mezcla = b.lista.slice().sort(function () { return Math.random() - 0.5; }).slice(0, Math.min(b.nDescubri, b.lista.length));
     var etiqueta = function (t) { return (t.titulo.replace(/\s+-\s+(Remaster|From|Saturday|versión|En Vivo|Live).*$/i, '').replace(/\s*\((Remaster|feat)[^)]*\)/i, '') + ' — ' + t.artista).slice(0, 80); };
@@ -2000,7 +2007,7 @@
     });
     G.hechos = G.hechos.filter(function (h) { return h.indexOf(contenido.rondas.indexOf(r) + '-') !== 0; });
     guardarContenido(); renderBingo();
-    toast('🎲 Listas ' + r.items.length + ' preguntas de Descubrí el tema', 4000);
+    toast('🎲 Listas ' + r.items.length + ' preguntas de Adiviná el tema', 4000);
   }
   // Suena el principio del tema en el Spotify de la noche; si no se puede, el proyector pasa un fragmento
   function tocarClip(it) {
@@ -2029,12 +2036,12 @@
     var hechosD = rD ? rD.items.filter(function (_, j) { return G.hechos.indexOf(iD + '-' + j) >= 0; }).length : 0;
     var son = e.sonando && temaDe(e.sonando.uri);
     var vB = valoresBingo(), vD = valoresDescubri();
-    var nomEst = { off: '⏹️ Sin empezar', eleccion: '📱 Eligiendo temas', jugando: '▶️ En juego', pausa: '⏸️ En pausa (Descubrí el tema)', fin: '🏁 Terminado' };
+    var nomEst = { off: '⏹️ Sin empezar', eleccion: '📱 Eligiendo temas', jugando: '▶️ En juego', pausa: '⏸️ En pausa (Adiviná el tema)', fin: '🏁 Terminado' };
     var paso = function (n, txt, btn) { return '<div class="item"><span class="num">' + n + '</span><span class="txt">' + txt + '</span>' + btn + '</div>'; };
     var tablaEq = function (v, txt) { return '<div class="resp-list" style="margin-top:8px">' + EQUIPOS_FIJOS.map(function (f) { return '<div class="resp-row"><span><i class="dot-eq" style="background:' + f.color + ';border:1px solid #9aa"></i> ' + f.nombre + '</span><b>' + fmt(v[f.id]) + ' ' + txt + '</b></div>'; }).join('') + '</div>'; };
     var spOk = spotify.conectado;
     $('tabBingo').innerHTML =
-      '<section class="card"><div class="card-head"><h2>🎶 Playlist de la noche</h2><p>Los temas del bingo y de Descubrí el tema salen de esta playlist.</p></div>' +
+      '<section class="card"><div class="card-head"><h2>🎶 Playlist de la noche</h2><p>Los temas del bingo y de Adiviná el tema salen de esta playlist.</p></div>' +
         '<div class="row-actions" style="margin:0 0 10px"><span class="field" style="flex:1;min-width:240px"><input type="url" id="bLink" value="' + esc(b.link) + '"></span><button type="button" class="btn btn-gold" id="bCargar">📥 Cargar playlist</button></div>' +
         (b.lista.length ? '<p style="margin:0 0 6px"><b>' + esc(b.playlist ? b.playlist.nombre : 'Playlist') + '</b> · ' + b.lista.length + ' temas · sonaron ' + e.sonados.length + '</p>' : '<p class="muted" style="margin:0">Todavía no cargaste la playlist.</p>') +
         '<p class="muted" style="margin:6px 0 0;font-size:13px">' + (spOk ? '✅ Spotify conectado: la pantalla muestra sola el tema que suena.' : '⚠️ Spotify no está conectado (pestaña 🎵 Música). Igual podés marcar a mano qué tema suena.') + '</p>' +
@@ -2043,9 +2050,9 @@
         '<div class="item-list">' +
           paso(1, 'Que cada uno elija sus ' + b.cartas + ' temas<small>' + Object.keys(e.cartones).length + ' de ' + totalJugadores() + ' ya eligieron</small>', '<button type="button" class="btn ' + (e.estado === 'eleccion' ? 'btn-green' : 'btn-gold') + '" id="bEleccion">📱 Abrir elección</button>') +
           paso(2, 'Arranca la música y el bingo<small>' + (b.auto && spOk ? 'Pone la playlist en aleatorio en tu Spotify abierto' : 'Poné la playlist en Spotify') + '</small>', '<button type="button" class="btn ' + (e.estado === 'jugando' ? 'btn-green' : 'btn-gold') + '" id="bJugar">▶ ' + (e.estado === 'pausa' ? 'Seguir con el bingo' : 'Empezar el bingo') + '</button>') +
-          paso(3, 'Pausa para Descubrí el tema<small>' + (rD ? hechosD + ' de ' + rD.items.length + ' preguntas jugadas' : 'Armá las preguntas abajo') + '</small>', '<button type="button" class="btn btn-amber" id="bPausa"' + (e.estado === 'jugando' ? '' : ' disabled') + '>⏸️ Pausar y jugar</button>') +
-          paso(4, 'Terminar y sumar los puntos<small>Bingo y Descubrí el tema: 300 / 200 / 100</small>', '<button type="button" class="btn btn-red" id="bFin"' + (e.estado === 'off' ? ' disabled' : '') + '>🏁 Terminar bingo</button>') +
-          paso(5, 'Resultados parciales en la pantalla<small>Trivia + bingo + Descubrí el tema (salen solos al terminar el bingo)</small>', '<button type="button" class="btn btn-gold" id="bResultados">📊 Resultados parciales</button>') +
+          paso(3, 'Pausa para Adiviná el tema<small>' + (rD ? hechosD + ' de ' + rD.items.length + ' preguntas jugadas' : 'Armá las preguntas abajo') + '</small>', '<button type="button" class="btn btn-amber" id="bPausa"' + (e.estado === 'jugando' ? '' : ' disabled') + '>⏸️ Pausar y jugar</button>') +
+          paso(4, 'Terminar y sumar los puntos<small>Bingo y Adiviná el tema: 300 / 200 / 100</small>', '<button type="button" class="btn btn-red" id="bFin"' + (e.estado === 'off' ? ' disabled' : '') + '>🏁 Terminar bingo</button>') +
+          paso(5, 'Resultados parciales en la pantalla<small>Trivia + bingo + Adiviná el tema (salen solos al terminar el bingo)</small>', '<button type="button" class="btn btn-gold" id="bResultados">📊 Resultados parciales</button>') +
           paso(6, 'Develar los equipos', '<button type="button" class="btn btn-gold" id="bDevelar">🎭 Develar equipos</button>') +
           paso(7, 'Tabla final con los 3 juegos al aire libre<small>' + juegosCargados() + '</small>', '<button type="button" class="btn btn-gold" id="bFinal">🏆 Tabla final</button>') +
           paso(8, 'Podio de campeones', '<button type="button" class="btn btn-red" id="bPodio">🥇 Podio</button>') +
@@ -2056,13 +2063,7 @@
         (e.completos.length ? '<p style="margin:12px 0 0">🎉 Completaron: <b>' + e.completos.map(function (x, i) { return (i + 1) + 'º ' + esc(nombreJugador(x.c)); }).join(' · ') + '</b></p>' : '') +
         '<p class="cage-section-title" style="color:inherit;margin-top:16px">Cómo va (promedio por jugador)</p>' + tablaEq(vB, 'pts') +
       '</section>' +
-      '<section class="card"><div class="card-head"><h2>🎧 Descubrí el tema</h2><p>Suena el principio del tema, cada jugador elige entre 4 opciones y después de la respuesta el tema sigue sonando. Con “🎬 Pasar el video” cada equipo baila la coreo. Gana el equipo con más aciertos por jugador: 300 / 200 / 100.</p></div>' +
-        '<div class="inline-row" style="flex-wrap:wrap;gap:14px"><label>Segundos que suena el tema <input type="number" id="bClip" min="1" max="60" value="' + b.clip + '" style="width:64px"></label><label>Segundos para responder <input type="number" id="bResp" min="5" max="120" value="' + (rD ? rD.tiempo || 15 : 15) + '" style="width:64px"></label>' +
-        (rD && rD.items.length ? '<button type="button" class="btn btn-gold" id="bIrDesc">▶ Ir a lanzarlas</button>' : '') + '</div>' +
-        (rD && rD.items.some(function (x) { return x.video; }) ? '<div class="item-list" style="margin-top:10px">' + rD.items.map(function (x, k) { return '<div class="item' + (G.hechos.indexOf(iD + '-' + k) >= 0 ? ' hecho' : '') + '"><span class="num">' + (k + 1) + '</span><span class="txt">' + esc(x.opciones[x.correcta] || '') + '<small>Arranca en el segundo ' + (x.desde || 0) + '</small></span></div>'; }).join('') + '</div>'
-          : '<p class="muted" style="margin:10px 0 0">Todavía no están cargados los videos.</p>') +
-        tablaEq(vD, 'aciertos por jugador') +
-      '</section>' +
+
       (b.lista.length ? '<section class="card"><div class="card-head"><h2>Temas (' + b.lista.length + ')</h2><p>Si Spotify no detecta el tema, tocá “Está sonando”.</p></div><input type="search" id="bBuscar" class="j-input" placeholder="🔎 Buscar tema o artista" style="margin-bottom:10px"><div class="item-list" id="bLista"></div></section>' : '');
     var pintarLista = function () {
       var q = normNombre(($('bBuscar') || {}).value || '');
@@ -2091,9 +2092,6 @@
     };
     $('bDevelar').onclick = function () { if (confirm('¿Develar los equipos en la pantalla?')) develarEquipos(); };
     $('bAuto').onchange = function () { b.auto = this.checked; guardarContenido(); vigilarSonando(); };
-    $('bClip').onchange = function () { b.clip = Math.max(1, Math.min(60, parseInt(this.value, 10) || 3)); guardarContenido(); };
-    $('bResp').onchange = function () { if (rD) { rD.tiempo = Math.max(5, Math.min(120, parseInt(this.value, 10) || 15)); guardarContenido(); } };
-    if ($('bIrDesc')) $('bIrDesc').onclick = function () { rondaVista = iD; mostrarTab('vivo'); };
   }
 
   // --- Proyector ---
@@ -2118,9 +2116,9 @@
   }
   function htmlResultados(rs) {
     var fin = rs.modo === 'final';
-    var cols = [['trivia', '🧠 Trivia'], ['bingo', '🎵 Bingo'], ['descubri', '🎧 Descubrí']].concat(rs.juegos.map(function (j) { return ['j:' + j.id, j.nombre]; })).concat([['total', fin ? '🏆 Total' : 'Total']]);
+    var cols = [['trivia', '🧠 Trivia'], ['bingo', '🎵 Bingo'], ['descubri', '🎧 Adiviná el tema']].concat(rs.juegos.map(function (j) { return ['j:' + j.id, j.nombre]; })).concat([['total', fin ? '🏆 Total' : 'Total']]);
     var val = function (x, k) { return k.indexOf('j:') === 0 ? x.juegos[k.slice(2)] : x[k]; };
-    return '<div class="p-felt"><h2 class="p-title">' + (fin ? '🏆 Tabla final de la noche' : '📊 Resultados parciales') + '</h2>' + (fin ? '' : '<p class="bg-sub" style="margin:-1vh 0 0">Trivia, bingo musical y Descubrí el tema. ¡Faltan los juegos al aire libre!</p>') +
+    return '<div class="p-felt"><h2 class="p-title">' + (fin ? '🏆 Tabla final de la noche' : '📊 Resultados parciales') + '</h2>' + (fin ? '' : '<p class="bg-sub" style="margin:-1vh 0 0">Trivia, bingo musical y Adiviná el tema. ¡Faltan los juegos al aire libre!</p>') +
       '<table class="res-tabla' + (cols.length > 5 ? ' ancha' : '') + '"><thead><tr><th></th>' + cols.map(function (c) { return '<th>' + esc(c[1]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
       rs.filas.map(function (x, i) {
         return '<tr style="animation-delay:' + (i * 400) + 'ms"><td class="eq"><i style="background:' + esc(x.color) + '"></i>' + (['🥇', '🥈', '🥉'][i] || '') + ' ' + esc(x.nombre) + '</td>' + cols.map(function (c) { return '<td' + (c[0] === 'total' ? ' class="tot"' : '') + '>' + fmt(val(x, c[0])) + '</td>'; }).join('') + '</tr>';
@@ -2351,6 +2349,75 @@
   var revelarBase = revelar;
   revelar = function () { var antes = G.fase; revelarBase(); if (antes === 'pregunta' && G.fase === 'revelado') autoDespuesDeRevelar(); };
 
+  // ================= 🎧 Adiviná el tema: pestaña propia en la consola =================
+  function rondaAdivina() { var i = contenido.rondas.findIndex(function (r) { return r.id === 'descubri'; }); return { i: i, r: contenido.rondas[i] }; }
+  function renderAdivina() {
+    if (role !== 'control' || tabActiva !== 'adivina') return;
+    var ra = rondaAdivina(), r = ra.r, iD = ra.i, b = bingoCfg();
+    if (!r) { $('tabAdivina').innerHTML = '<section class="card"><p>No está la ronda de Adiviná el tema.</p></section>'; return; }
+    var enEsta = G.ronda === iD && (G.fase === 'pregunta' || G.fase === 'revelado');
+    var it = enEsta ? r.items[G.item] : null;
+    var nResp = Object.keys(G.resp || {}).length, total = totalJugadores();
+    var vD = valoresDescubri(), ap = (G.rankAplicado || {}).descubri;
+    var estado = !enEsta ? '🎬 Elegí un tema de la lista para lanzarlo' : (G.fase === 'pregunta' ? '🎧 Sonando la intro… respondieron ' + nResp + ' de ' + total : '✅ Respuesta: <b>' + esc(it.opciones[it.correcta]) + '</b> · el tema sigue sonando');
+    var siguiente = r.items.findIndex(function (_, k) { return G.hechos.indexOf(iD + '-' + k) < 0; });
+    $('tabAdivina').innerHTML =
+      '<section class="card"><div class="card-head"><h2>🎧 Adiviná el tema</h2><p>Suena la intro en el proyector, cada uno elige entre 4 opciones en el celu, y después de la respuesta el tema sigue sonando. Con “🎬 Pasar el video” cada equipo baila la coreo.</p></div>' +
+        '<div class="adv-estado">' + estado + '</div>' +
+        '<div class="row-actions" style="margin:12px 0 0;flex-wrap:wrap">' +
+          (enEsta && G.fase === 'pregunta' ? '<button type="button" class="btn btn-gold" id="advRevelar">👁️ Revelar respuesta</button>' : '') +
+          (enEsta && G.fase === 'revelado' ? '<button type="button" class="btn ' + (G.verVideo ? 'btn-ghost' : 'btn-green') + '" id="advVideo"' + (G.verVideo ? ' style="color:var(--ink);border-color:var(--cell-border)"' : '') + '>' + (G.verVideo ? '⏹️ Sacar el video' : '🎬 Pasar el video: ¡a bailar la coreo!') + '</button>' : '') +
+          (siguiente >= 0 && G.fase !== 'pregunta' ? '<button type="button" class="btn btn-gold" id="advSig">▶ ' + (enEsta || r.items.some(function (_, k) { return G.hechos.indexOf(iD + '-' + k) >= 0; }) ? 'Siguiente tema' : 'Arrancar con el primer tema') + '</button>' : '') +
+          (enEsta && G.fase === 'revelado' ? '<button type="button" class="btn btn-ghost" id="advCortar" style="color:var(--ink);border-color:var(--cell-border)">⏹️ Cortar la música (vuelve a la cartelera)</button>' : '') +
+        '</div>' +
+        '<div class="inline-row" style="flex-wrap:wrap;gap:14px;margin-top:14px"><label>Segundos que suena la intro <input type="number" id="advClip" min="1" max="60" value="' + b.clip + '" style="width:64px"></label><label>Segundos para responder <input type="number" id="advResp" min="5" max="120" value="' + (r.tiempo || 15) + '" style="width:64px"></label></div>' +
+        '<p class="muted" style="font-size:13px;margin:10px 0 0">🔊 El sonido sale del proyector: al abrirlo, tocá el cartel “Activar sonido”.</p>' +
+      '</section>' +
+      '<section class="card"><div class="card-head"><h2>Temas (' + r.items.length + ')</h2></div><div class="item-list">' +
+        r.items.map(function (x, k) {
+          var hecho = G.hechos.indexOf(iD + '-' + k) >= 0, actual = enEsta && G.item === k;
+          return '<div class="item' + (actual ? ' actual' : '') + '"><span class="num">' + (k + 1) + '</span><span class="txt">' + esc(x.opciones[x.correcta] || '') + '<small>Arranca en el segundo ' + (x.desde || 0) + '</small></span>' + (hecho ? '<span class="badge ok">Jugado</span>' : '') +
+            '<button type="button" class="btn ' + (hecho ? 'btn-ghost' : 'btn-gold') + ' btn-sm" data-adv="' + k + '"' + (hecho ? ' style="color:var(--ink);border-color:var(--cell-border)"' : '') + '>▶ ' + (hecho ? 'Repetir' : 'Lanzar') + '</button></div>';
+        }).join('') + '</div></section>' +
+      '<section class="card"><div class="card-head"><h2>Aciertos por equipo</h2><p>Promedio por jugador. Al final, el que más acertó suma 300, el segundo 200 y el tercero 100.</p></div>' +
+        '<div class="resp-list">' + EQUIPOS_FIJOS.map(function (f) { return '<div class="resp-row"><span><i class="dot-eq" style="background:' + f.color + ';border:1px solid #9aa"></i> ' + f.nombre + '</span><b>' + fmt(vD[f.id]) + (ap && ap[f.id] ? ' · +' + ap[f.id] + ' pts' : '') + '</b></div>'; }).join('') + '</div>' +
+        '<div class="row-actions" style="margin:12px 0 0"><button type="button" class="btn btn-red" id="advPuntuar">🏁 ' + (ap ? 'Volver a calcular los puntos' : 'Sumar los puntos a los equipos') + '</button></div>' +
+      '</section>';
+    $('tabAdivina').querySelectorAll('[data-adv]').forEach(function (x) { x.onclick = function () { lanzar(iD, Number(x.dataset.adv)); }; });
+    if ($('advRevelar')) $('advRevelar').onclick = revelar;
+    if ($('advVideo')) $('advVideo').onclick = function () { G.verVideo = !G.verVideo; publicar(); };
+    if ($('advSig')) $('advSig').onclick = function () { if (siguiente >= 0) lanzar(iD, siguiente); };
+    if ($('advCortar')) $('advCortar').onclick = function () { G.verVideo = false; irA('inicio'); };
+    $('advClip').onchange = function () { b.clip = Math.max(1, Math.min(60, parseInt(this.value, 10) || 3)); guardarContenido(); };
+    $('advResp').onchange = function () { r.tiempo = Math.max(5, Math.min(120, parseInt(this.value, 10) || 15)); guardarContenido(); };
+    $('advPuntuar').onclick = function () {
+      if (!confirm('¿Sumar a los equipos los puntos de Adiviná el tema (300 / 200 / 100)? Si ya los habías sumado, se corrigen.')) return;
+      aplicarRanking('descubri', puntosPorRanking(valoresDescubri())); publicar(); renderAdivina(); toast('🏁 Puntos de Adiviná el tema sumados.');
+    };
+  }
+
+  // ---- Proyector: un toque al abrirlo habilita el sonido para toda la noche ----
+  var sonidoListo = false;
+  function pedirToqueSonido() {
+    if (sonidoListo || $('pActivar')) return;
+    var d = document.createElement('div'); d.id = 'pActivar';
+    d.innerHTML = '<button type="button"><span>🔊</span><b>Tocá acá para activar el sonido</b><small>Hace falta una sola vez: así suenan los temas y los videos.</small></button>';
+    document.body.appendChild(d);
+    d.querySelector('button').onclick = function () {
+      sonidoListo = true; d.remove(); $('sonidoBtn').hidden = true;
+      try { var ac = new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); var o = ac.createOscillator(), g = ac.createGain(); g.gain.value = 0; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + 0.05); } catch (e) { }
+      reanudarTema();
+      toast('🔊 Sonido activado');
+    };
+  }
+  // Vuelve a intentar el tema o el video que el navegador no dejó sonar
+  function reanudarTema() {
+    if (!pTema || !V || !V.pregunta || !V.pregunta.video) return;
+    pTema.muted = false;
+    if (V.fase === 'revelado') pTema.play().catch(function () { });
+    else if (V.fase === 'pregunta') tocarTema(V.pregunta);
+  }
+
   function procesarAccion(a) {
     var eq = a.cliente ? G.clientes[a.cliente] : null;
     switch (a.tipo) {
@@ -2527,7 +2594,7 @@
     else {
       if (canal) canal.postMessage({ type: 'pedir' });
       socket.emit('hola', r);
-      if (r === 'pantalla') { pintarQrUnion(); renderPantalla(); }
+      if (r === 'pantalla') { pintarQrUnion(); renderPantalla(); pedirToqueSonido(); }
       if (r === 'jugador') { registrarApp(); renderJugador(); }
     }
   }
@@ -2572,7 +2639,7 @@
   };
   $('proyectorBtn').onclick = abrirProyector;
   // Cualquier clic en el proyector habilita el sonido de los temas
-  $('sonidoBtn').onclick = function () { $('sonidoBtn').hidden = true; toast('🔊 Sonido activado'); if (pAudio && V && V.fase === 'pregunta') pAudio.play().catch(function () { }); if (pVideo) { pVideo.muted = false; pVideo.play().catch(function () { }); } };
+  $('sonidoBtn').onclick = function () { $('sonidoBtn').hidden = true; sonidoListo = true; var pa = $('pActivar'); if (pa) pa.remove(); reanudarTema(); toast('🔊 Sonido activado'); if (pAudio && V && V.fase === 'pregunta') pAudio.play().catch(function () { }); if (pVideo) { pVideo.muted = false; pVideo.play().catch(function () { }); } };
   document.addEventListener('click', function (ev) { if (role === 'pantalla' && ev.target.id !== 'sonidoBtn') $('sonidoBtn').hidden = true; });
   $('fullscreenBtn').onclick = function () { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(function () { }); } catch (e) { } };
   document.addEventListener('fullscreenchange', function () { document.body.classList.toggle('is-native-fullscreen', !!document.fullscreenElement); });
@@ -2621,11 +2688,12 @@
   function mostrarTab(t) {
     tabActiva = t; lsSet('tab', t);
     document.querySelectorAll('.game-tab').forEach(function (b) { b.classList.toggle('active', b.dataset.tab === t); });
-    ['inicio', 'vivo', 'bingo', 'preguntas', 'inscripcion', 'invitados', 'equipos', 'jueces', 'sorteo', 'musica', 'tesoro'].forEach(function (k) { $('tab' + k.charAt(0).toUpperCase() + k.slice(1)).hidden = k !== t; });
+    ['inicio', 'vivo', 'bingo', 'adivina', 'preguntas', 'inscripcion', 'invitados', 'equipos', 'jueces', 'sorteo', 'musica', 'tesoro'].forEach(function (k) { $('tab' + k.charAt(0).toUpperCase() + k.slice(1)).hidden = k !== t; });
     if (t === 'inicio') renderInicio();
     if (t === 'vivo') renderConsolaVivo();
     if (t === 'preguntas') renderPreguntas();
     if (t === 'bingo') renderBingo();
+    if (t === 'adivina') renderAdivina();
     if (t === 'equipos') renderEquipos();
     if (t === 'invitados') renderInvitados();
     if (t === 'inscripcion') renderInscConsola();
@@ -2693,7 +2761,7 @@
   }
 
   // ---- Juego en vivo ----
-  var TIPOS_PREGUNTA = { opcion: 'Opción múltiple', estimacion: 'Más cerca gana (número)', emoji: 'Adiviná el emoji', imagen: 'Con imagen (lugar, bandera, logo, sombra, distorsionada)', tema: 'Descubrí el tema (música)' };
+  var TIPOS_PREGUNTA = { opcion: 'Opción múltiple', estimacion: 'Más cerca gana (número)', emoji: 'Adiviná el emoji', imagen: 'Con imagen (lugar, bandera, logo, sombra, distorsionada)', tema: 'Adiviná el tema (música)' };
   function tituloTema(k) { for (var i = 0; i < TEMAS.length; i++) if (TEMAS[i].key === k) return TEMAS[i].titulo; return k; }
   function resumenItem(x, r) {
     if (r.tipo === 'desafios') return fmt(x.puntos || 300) + ' pts';
@@ -2719,6 +2787,7 @@
     if (tabActiva === 'musica') renderPedidos();
     if (tabActiva === 'tesoro') renderTesoroConteo();
     if (tabActiva === 'bingo' && !(document.activeElement && /^(bBuscar|bLink|bResp|bClip)$/.test(document.activeElement.id))) renderBingo();
+    if (tabActiva === 'adivina' && !(document.activeElement && /^(advClip|advResp)$/.test(document.activeElement.id))) renderAdivina();
     if (tabActiva !== 'vivo') return;
     var r = rondaAct(), it = itemAct();
     var nombresFase = { inicio: 'Cartelera: tablas de posiciones', pregunta: 'Pregunta en juego', revelado: 'Respuesta revelada', ranking: 'Mostrando el ranking', desafio: 'Desafío de fotos', fin: 'Podio final', equipos: 'Mostrando los equipos', sorteo: 'Sorteo', bingo: '🎵 Bingo musical', resultados: '📊 Resultados parciales' };
@@ -3257,7 +3326,7 @@
     var mc = musicaCfg();
     var conSp = spotify.conectado;
     var bloqueSp;
-    if (!spotify.configurado) bloqueSp = '<p class="muted" style="margin:0;line-height:1.5">Para conectar Spotify falta configurar el servidor (las claves de Spotify en Render). Sin eso, el bingo y Descubrí el tema funcionan igual: en 🎶 Bingo marcás a mano el tema que suena.</p>';
+    if (!spotify.configurado) bloqueSp = '<p class="muted" style="margin:0;line-height:1.5">Para conectar Spotify falta configurar el servidor (las claves de Spotify en Render). Sin eso, el bingo y Adiviná el tema funcionan igual: en 🎶 Bingo marcás a mano el tema que suena.</p>';
     else if (!conSp) bloqueSp = '<p class="muted" style="margin:0 0 12px">Conectá la cuenta de Spotify del evento (tiene que ser Premium). Los temas que elijan se suman solos a la playlist.</p><button type="button" class="btn btn-green" id="spConectar">🟢 Conectar Spotify</button>';
     else bloqueSp = '<p style="margin:0 0 12px">✅ Conectado' + (spotify.usuario ? ' como <b>' + esc(spotify.usuario) + '</b>' : '') + ' <button type="button" class="btn-mini" id="spDesc">Desconectar</button></p>' +
       (spotify.playlist ? '<div class="sp-playlist"><span style="font-size:28px">🎶</span><div style="flex:1"><b>' + esc(spotify.playlist.nombre) + '</b><small>Acá se suman los temas que eligen</small></div>' + (spotify.playlist.url ? '<a class="btn-mini" href="' + esc(spotify.playlist.url) + '" target="_blank" rel="noopener" style="text-decoration:none">Abrir en Spotify</a>' : '') + '<button type="button" class="btn-mini" id="spCambiar">Cambiar</button></div>'
@@ -3279,11 +3348,11 @@
       '</section>' +
       '<section class="card"><div class="card-head"><h2 id="pedTitulo"></h2><button type="button" class="btn-mini" id="pedReintentar" hidden>↻ Reintentar los que faltan</button></div><div id="pedLista"></div></section>';
     var T = $('tabMusica');
-    // Solo queda la conexión con Spotify (sirve para el bingo musical y Descubrí el tema)
+    // Solo queda la conexión con Spotify (sirve para el bingo musical y Adiviná el tema)
     T.querySelectorAll('section.card').forEach(function (sec) { var h = sec.querySelector('h2'); sec.hidden = !(h && h.textContent === 'Spotify'); });
     T.querySelectorAll('.sp-playlist, .sp-elegir').forEach(function (x) { x.hidden = true; });
     var hs = Array.prototype.filter.call(T.querySelectorAll('section.card'), function (sec) { return !sec.hidden; })[0];
-    if (hs && !hs.querySelector('.sp-ayuda')) hs.querySelector('.card-head').insertAdjacentHTML('beforeend', '<p class="sp-ayuda">Conectá tu Spotify Premium (el que suena en la noche): así la pantalla del bingo muestra sola el tema que suena y Descubrí el tema toca la intro.</p>');
+    if (hs && !hs.querySelector('.sp-ayuda')) hs.querySelector('.card-head').insertAdjacentHTML('beforeend', '<p class="sp-ayuda">Conectá tu Spotify Premium (el que suena en la noche): así la pantalla del bingo muestra sola el tema que suena y Adiviná el tema toca la intro.</p>');
     T.querySelectorAll('input[name="mModo"]').forEach(function (r) { r.onchange = function () { mc.modo = r.value; guardarContenido(); publicar(); renderMusica(); }; });
     $('mPor').onchange = function () { mc.porJugador = Math.max(1, Math.min(5, parseInt(this.value, 10) || 1)); guardarContenido(); publicar(); };
     $('mExp').onchange = function () { mc.sinExplicitos = this.checked; guardarContenido(); publicar(); };
@@ -3442,7 +3511,7 @@
     }).join('');
   }
 
-  // ---- Audio y video de "Descubrí el tema" (suenan en el proyector) ----
+  // ---- Audio y video de "Adiviná el tema" (suenan en el proyector) ----
   var medioClave = '', pAudio = null, pVideo = null;
   function temaSrc(k, cual) { return '/temas/tema-' + k + (cual === 'video' ? '-reveal.webm' : '-audio.mp3'); }
   function pararMedios() {
@@ -3458,7 +3527,7 @@
     var arrancar = function () { try { pAudio.currentTime = desde || 0; } catch (e) { } pAudio.play().catch(avisoSonido); };
     if (pAudio.readyState >= 1) arrancar(); else pAudio.addEventListener('loadedmetadata', arrancar, { once: true });
   }
-  // Respaldo de Descubrí el tema: el proyector pasa unos segundos del fragmento del tema
+  // Respaldo de Adiviná el tema: el proyector pasa unos segundos del fragmento del tema
   var tFrag = null;
   function tocarFragmento(src, seg) {
     if (!pAudio) pAudio = new Audio();
@@ -3482,13 +3551,14 @@
     var ir = function () { try { v.currentTime = pr.desde || 0; } catch (e) { } v.muted = false; v.play().then(function () { tPausaTema = setTimeout(function () { try { v.pause(); } catch (e) { } }, (pr.clip || 3) * 1000); }).catch(avisoSonido); };
     if (v.readyState >= 1) ir(); else v.addEventListener('loadedmetadata', ir, { once: true });
   }
-  function seguirTema(pr) { var v = temaVideo(pr.video); clearTimeout(tPausaTema); if (v.paused) v.play().catch(avisoSonido); }
+  function playOMudo(v) { v.play().catch(function () { avisoSonido(); v.muted = true; v.play().catch(function () { }); }); }   // si el navegador bloquea el sonido, al menos se ve
+  function seguirTema(pr) { var v = temaVideo(pr.video); clearTimeout(tPausaTema); if (v.paused) playOMudo(v); }
   function mostrarTema(pr) {
     var v = temaVideo(pr.video), ov = $('pTemaOverlay');
     if (pr.verVideo) {
       if (temaVisto !== pr.video) { temaVisto = pr.video; try { v.currentTime = 0; } catch (e) { } }   // la coreo arranca desde el principio
       $('pTemaCap').textContent = '💃 ' + (pr.titulo || '');
-      ov.hidden = false; clearTimeout(tPausaTema); if (v.paused) v.play().catch(avisoSonido);
+      ov.hidden = false; clearTimeout(tPausaTema); if (v.paused) playOMudo(v);
     } else { ov.hidden = true; temaVisto = ''; }
   }
   function ponerVideo(k) {
