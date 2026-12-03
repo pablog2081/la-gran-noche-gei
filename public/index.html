@@ -2271,6 +2271,64 @@
     return { texto: texto || '', logo: logo };
   }
 
+  // ================= 📥 Lista de inscriptos para el sorteo en Excel (ordenada por número) =================
+  function exportarInscriptos(part, so) {
+    var premioDe = {};
+    (so.res || []).forEach(function (r) { if (!r.ausente) premioDe[r.c] = r.nombrePremio || 'Número sorteado'; });
+    var filas = [['Nº sorteo', 'Nombre', 'Equipo', 'Sector / deporte', 'Premio que ganó', 'Entregado']];
+    part.forEach(function (x) {
+      var e = x.j.equipoId && G.equipos[x.j.equipoId], d = detalleJugador(x.j);
+      filas.push([x.j.numero, x.j.nombre, e ? e.nombre : '', d.texto || '', premioDe[x.c] || '', '']);
+    });
+    descargarXlsx('Inscriptos_sorteo_GEI.xlsx', 'Sorteo', filas, [11, 34, 12, 30, 34, 12]);
+    toast('📥 Lista descargada: ' + part.length + ' inscriptos, ordenados por número.');
+  }
+  function descargarXlsx(nombre, hoja, filas, anchos) {
+    var x = function (v) { return String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    var col = function (i) { return String.fromCharCode(65 + i); };
+    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' +
+      anchos.map(function (w, i) { return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' +
+      filas.map(function (f, r) {
+        return '<row r="' + (r + 1) + '"' + (r ? '' : ' ht="22" customHeight="1"') + '>' + f.map(function (v, c) {
+          var ref = col(c) + (r + 1), st = r ? (c === 0 ? 2 : 3) : 1;
+          return typeof v === 'number' ? '<c r="' + ref + '" s="' + st + '"><v>' + v + '</v></c>' : '<c r="' + ref + '" s="' + st + '" t="inlineStr"><is><t xml:space="preserve">' + x(v) + '</t></is></c>';
+        }).join('') + '</row>';
+      }).join('') + '</sheetData><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/></worksheet>';
+    var styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="3"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Arial"/></font><font><b/><sz val="13"/><name val="Arial"/></font></fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F5680"/><bgColor indexed="64"/></patternFill></fill></fills>' +
+      '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFB8C2CC"/></left><right style="thin"><color rgb="FFB8C2CC"/></right><top style="thin"><color rgb="FFB8C2CC"/></top><bottom style="thin"><color rgb="FFB8C2CC"/></bottom><diagonal/></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+    var files = [
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="' + x(hoja) + '" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">\'' + x(hoja) + '\'!$1:$1</definedName></definedNames></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/worksheets/sheet1.xml', sheet],
+      ['xl/styles.xml', styles]
+    ];
+    var blob = new Blob([zipSinCompresion(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  }
+  // Zip "stored" (sin compresión): alcanza para armar un .xlsx sin librerías
+  function zipSinCompresion(files) {
+    var tabla = [], k, n, c;
+    for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; tabla[n] = c >>> 0; }
+    var crc = function (b) { var x = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) x = tabla[(x ^ b[i]) & 255] ^ (x >>> 8); return (x ^ 0xFFFFFFFF) >>> 0; };
+    var enc = new TextEncoder(), partes = [], central = [], off = 0;
+    var u16 = function (v) { return [v & 255, (v >>> 8) & 255]; }, u32 = function (v) { return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; };
+    files.forEach(function (f) {
+      var nom = enc.encode(f[0]), dat = enc.encode(f[1]), cr = crc(dat);
+      var loc = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(cr), u32(dat.length), u32(dat.length), u16(nom.length), u16(0));
+      partes.push(new Uint8Array(loc), nom, dat);
+      central.push(new Uint8Array([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0), u16(0), u16(0x21), u32(cr), u32(dat.length), u32(dat.length), u16(nom.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(off))), nom);
+      off += loc.length + nom.length + dat.length;
+    });
+    var tamC = central.reduce(function (s, b) { return s + b.length; }, 0);
+    var fin = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0), u16(files.length), u16(files.length), u32(tamC), u32(off), u16(0)));
+    return new Blob(partes.concat(central, [fin]));
+  }
+
   // ================= Trivia de los deportes automática =================
   var tAuto = null;
   function autoEst() { var a = G.auto = G.auto || {}; if (!a.cola) a.cola = []; if (!a.espera) a.espera = 8; if (a.cadaTabla == null) a.cadaTabla = 10; a.hechas = a.hechas || 0; return a; }
@@ -3417,13 +3475,14 @@
       (so.res.length ? '<section class="card"><div class="card-head"><h2>Ganadores</h2>' +
         '</div>' +
         '<ol class="sorteo-gan">' + so.res.map(function (r) { var j = G.jugadores[r.c]; return j ? '<li' + (r.ausente ? ' style="text-decoration:line-through;opacity:.5"' : '') + '><b>#' + j.numero + '</b> ' + esc(j.nombre) + (r.nombrePremio ? ' → ' + esc(r.nombrePremio) : '') + (r.ausente ? ' (no estaba)' : '') + '</li>' : ''; }).join('') + '</ol></section>' : '') +
-      '<section class="card"><div class="card-head"><h2>Números (' + part.length + ')</h2></div>' +
+      '<section class="card"><div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Números (' + part.length + ')</h2>' + (part.length ? '<button type="button" class="btn-mini" id="sExcel">📥 Bajar la lista en Excel (por número)</button>' : '') + '</div>' +
       (part.length ? '<div class="inv-grid">' + part.map(function (x) { var g = so.ganadores.indexOf(x.c) >= 0; return '<div class="inv-row' + (g ? ' ok' : '') + '"><span class="est" style="min-width:3.2em;text-align:left">#' + x.j.numero + '</span><span class="nom">' + esc(x.j.nombre) + '</span>' + (g ? '<span>🏆</span>' : '') + '</div>'; }).join('') + '</div>' : '<p class="muted" style="margin:0">Cuando la gente entre desde el celular, aparece acá con su número.</p>') + '</section>';
     var T = $('tabSorteo');
     var enGiro = function () { return so.ruleta && ahora() - so.ruleta.t < DUR_RULETA; };
     var bloquear = function (fn) { return function () { if (enGiro()) { toast('Esperá a que termine de girar la ruleta.'); return; } fn(); }; };
     if ($('sPremio')) $('sPremio').onclick = bloquear(sortearPremio);
     if ($('sNumero')) $('sNumero').onclick = bloquear(sortearNumero);
+    if ($('sExcel')) $('sExcel').onclick = function () { exportarInscriptos(part, so); };
     if ($('sNumeroSuelto')) $('sNumeroSuelto').onclick = bloquear(function () { so.premioActual = null; sortearNumero(); });
     if ($('sPrincipal')) $('sPrincipal').onclick = bloquear(jugarPrincipal);
     if ($('sAusente')) $('sAusente').onclick = bloquear(ganadorAusente);
