@@ -561,6 +561,7 @@
   #pTemaOverlay[hidden] { display: none; }
   #pTemaOverlay video { width: 100%; height: 100%; object-fit: contain; }
   .tema-cap { position: absolute; left: 50%; bottom: 3vh; transform: translateX(-50%); background: rgba(0,0,0,.6); color: #fff; padding: 1vh 2.4vw; border-radius: 99px; font-size: 3vh; font-weight: 800; white-space: nowrap; }
+  .rl-broma { height: 26vh; width: auto; margin: 1vh auto; display: block; filter: drop-shadow(0 1vh 2vh rgba(0,0,0,.35)); }
   .rl-detalle { display: flex; align-items: center; justify-content: center; gap: 1vw; font-size: 3vh; font-weight: 700; margin: .6vh 0 0 !important; }
   .rl-detalle img { height: 6vh; width: 6vh; object-fit: contain; border-radius: 50%; background: #fff; padding: .4vh; }
   .bot-card { text-align: center; }
@@ -972,7 +973,7 @@
     { id: 'blanco', nombre: 'Blanco', color: '#FFFFFF' }
   ];
   // Logo del deporte en las preguntas de cada actividad (si no hay logo, va el escudo del club)
-  var LOGO_DEPORTE = [[/basquet/, 'basquet'], [/futbol/, 'futbol'], [/handball/, 'handball'], [/hockey/, 'hockey'], [/natacion|natatorio/, 'natatorio'], [/rugby/, 'rugby'], [/tenis/, 'tenis'], [/voley/, 'voley'], [/padel/, 'padel'], [/esgrima/, 'esgrima'], [/ritmica/, 'ritmica'], [/ajedrez/, 'ajedrez'], [/iniciacion/, 'iniciacion'], [/gimnasio|niceto/, 'gimnasio'], [/colonia/, 'colonia'], [/pelota ?paleta/, 'pelotapaleta']];
+  var LOGO_DEPORTE = [[/administracion.*niceto|niceto.*administracion|anexo niceto/, 'admin-niceto'], [/administracion|gerencia|tesoreria|secretaria/, 'administracion'], [/comision/, 'comision'], [/dicha/, 'dicha'], [/gimnasia deportiva|gimnasia artistica/, 'gimdeportiva'], [/guardavida/, 'natatorio'], [/basquet/, 'basquet'], [/futbol/, 'futbol'], [/handball/, 'handball'], [/hockey/, 'hockey'], [/natacion|natatorio/, 'natatorio'], [/rugby/, 'rugby'], [/tenis/, 'tenis'], [/voley/, 'voley'], [/padel/, 'padel'], [/esgrima/, 'esgrima'], [/ritmica/, 'ritmica'], [/ajedrez/, 'ajedrez'], [/iniciacion/, 'iniciacion'], [/gimnasio|niceto/, 'gimnasio'], [/colonia/, 'colonia'], [/pelota ?paleta/, 'pelotapaleta']];
   function logoRonda(r) {
     if (!r || !r.actividad) return '';
     if (r.logo) return r.logo;
@@ -1458,6 +1459,7 @@
   function numeroLibre() {
     var usados = {};
     Object.keys(G.jugadores).forEach(function (c) { if (G.jugadores[c].numero) usados[G.jugadores[c].numero] = 1; });
+    invitados().forEach(function (x) { if (x.numero) usados[x.numero] = 1; });   // reservados para los de la lista
     var libres = []; for (var n = 100; n <= 999; n++) if (!usados[n]) libres.push(n);
     return libres.length ? libres[Math.floor(Math.random() * libres.length)] : null;
   }
@@ -1509,8 +1511,9 @@
       if (typeof it === 'string') it = { nombre: it, tags: [] };
       var nom = limpio(lindo(it.nombre), 40); if (nom.length < 2) return;
       var k = claveNombre(nom), ya = por[k];
-      if (ya) { ya.tags = (ya.tags || []).concat((it.tags || []).filter(function (t) { return (ya.tags || []).indexOf(t) < 0; })); if (it.preferido) ya.nombre = nom; return; }
+      if (ya) { ya.tags = (ya.tags || []).concat((it.tags || []).filter(function (t) { return (ya.tags || []).indexOf(t) < 0; })); if (it.preferido) ya.nombre = nom; if (it.numero) ya.numero = it.numero; if (it.grupoS) ya.grupoS = it.grupoS; return; }
       ya = por[k] = { id: uid('i'), nombre: nom, tags: (it.tags || []).slice() };
+      if (it.numero) ya.numero = it.numero; if (it.grupoS) ya.grupoS = it.grupoS;
       l.push(ya); n++;
     });
     l.sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); });
@@ -1546,6 +1549,8 @@
         var cab = filas[0].map(function (c) { return c ? normNombre(c.v) : ''; });
         var iNom = cab.findIndex(function (x) { return /nombre|apellido|invitad|jugador|participante|socio/.test(x); });
         var iApe = cab.findIndex(function (x, i) { return i !== iNom && /^apellido$/.test(x); });
+        var iGru = cab.findIndex(function (x) { return /sorteo/.test(x) && /grupo/.test(x); });
+        var iNum = cab.findIndex(function (x, i) { return i !== iGru && /sorteo/.test(x); });
         var conCab = iNom >= 0;
         if (!conCab) iNom = 0;
         var cuerpo = conCab ? filas.slice(1) : filas;
@@ -1560,7 +1565,7 @@
           if (!/[a-záéíóúñ]/i.test(nom)) return;
           var tags = ['1:Hoja:' + lindo(h.nombre)];
           for (var i = 0; i < ancho; i++) {
-            if (i === iNom || i === iApe || !f[i] || !String(f[i].v).trim()) continue;
+            if (i === iNom || i === iApe || i === iGru || i === iNum || !f[i] || !String(f[i].v).trim()) continue;
             var titulo = titulos[i];
             var fuerte = /sector|area|área|puesto|disciplina|deporte|departamento|actividad/i.test(titulo);
             // una celda puede traer varios valores separados por coma (por ejemplo, varias actividades)
@@ -1568,7 +1573,10 @@
               tags.push((fuerte ? 3 : 2) + ':' + titulo + ':' + valorGrupo(val));
             });
           }
-          out.push({ nombre: nom, tags: tags });
+          var it = { nombre: nom, tags: tags };
+          if (iNum >= 0 && f[iNum]) { var nn = parseInt(String(f[iNum].v).replace(/\D/g, ''), 10); if (nn > 0) it.numero = nn; }
+          if (iGru >= 0 && f[iGru] && String(f[iGru].v).trim()) it.grupoS = String(f[iGru].v).trim().toUpperCase();
+          out.push(it);
         });
       }
     });
@@ -1612,7 +1620,12 @@
       var e = equipoConMenos(cl); if (e) ponerEnEquipo(cl, e);
     }
     j.invitado = inv ? inv.id : null;
-    if (inv) j.tags = (inv.tags || []).slice();
+    if (inv) {
+      j.tags = (inv.tags || []).slice();
+      j.grupoS = inv.grupoS || '';
+      var ocupado = inv.numero && Object.keys(G.jugadores).some(function (c) { return c !== cl && G.jugadores[c].numero === inv.numero; });
+      if (inv.numero && !ocupado) j.numero = inv.numero;
+    }
     if (!j.numero) j.numero = numeroLibre();
     publicar();
     return { ok: true };
@@ -1662,7 +1675,17 @@
     var so = sorteoEstado();
     var pool = participantesSorteo().filter(function (c) { return so.ganadores.indexOf(c) < 0; });
     if (!pool.length) { toast(participantesSorteo().length ? 'Ya ganaron todos los jugadores.' : 'Todavía no hay jugadores con número.'); return; }
-    var c = pool[Math.floor(Math.random() * pool.length)];
+    var pr0 = premios().filter(function (p) { return p.id === so.premioActual; })[0];
+    so.broma = false;
+    if (pr0 && pr0.principal && !so.bromaHecha && contenido.bromaCD !== false) {
+      so.bromaHecha = true; so.broma = true; so.actual = null;
+      var nums = pool.slice().sort(function () { return Math.random() - 0.5; }).slice(0, 71).map(function (x) { return String(G.jugadores[x].numero); }).sort(function (a, b) { return a - b; });
+      var pos = Math.floor(Math.random() * (nums.length + 1)); nums.splice(pos, 0, 'CD');
+      so.ruleta = { tipo: 'numero', t: Date.now() + 800, items: nums, idx: pos, vueltas: 6 + Math.floor(Math.random() * 3) };
+      irA('sorteo'); return;
+    }
+    var aptos = pool.filter(function (x) { return puedeLlevar(x, pr0); });
+    var c = (aptos.length ? aptos : pool)[Math.floor(Math.random() * (aptos.length ? aptos : pool).length)];
     // La ruleta muestra hasta 72 números (si hay más, una muestra al azar que incluye al ganador)
     var vis = pool.filter(function (x) { return x !== c; }).sort(function () { return Math.random() - 0.5; }).slice(0, 71);
     vis.push(c);
@@ -1673,6 +1696,24 @@
     so.res.push({ premio: pr ? pr.id : null, nombrePremio: pr ? pr.nombre : '', c: c, t: Date.now() });
     so.ruleta = { tipo: 'numero', t: Date.now() + 800, items: vis.map(function (x) { return String(G.jugadores[x].numero); }), idx: vis.indexOf(c), vueltas: 6 + Math.floor(Math.random() * 3) };
     irA('sorteo');
+  }
+  function nombresPremios() { var v = []; premios().forEach(function (p) { if (!p.principal && v.indexOf(p.nombre) < 0) v.push(p.nombre); }); return v; }
+  function htmlReglasSorteo() {
+    if (!invitados().some(function (x) { return x.grupoS; })) return '';
+    var r = reglasSorteo(), cuenta = {}; invitados().forEach(function (x) { if (x.grupoS) cuenta[x.grupoS] = (cuenta[x.grupoS] || 0) + 1; });
+    return '<details class="card" style="padding:12px 16px"><summary style="cursor:pointer;font-weight:700">⚙️ Ajustes del sorteo</summary>' +
+      '<p class="muted" style="font-size:13px;margin:10px 0">Grupos de la lista: ' + Object.keys(cuenta).sort().map(function (g) { return '<b>' + esc(g) + '</b> (' + cuenta[g] + ')'; }).join(' · ') + '. El principal: solo grupo 1. Grupo D: solo los premios tildados.</p>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:6px 16px">' + nombresPremios().map(function (n) { return '<label style="font-size:14px"><input type="checkbox" data-rgd="' + esc(n) + '"' + (!r.D || r.D.indexOf(n) >= 0 ? ' checked' : '') + '> ' + esc(n) + '</label>'; }).join('') + '</div></details>';
+  }
+  function grupoDe(c) { var j = G.jugadores[c]; if (!j) return ''; if (j.grupoS) return j.grupoS; var inv = j.invitado && invitados().filter(function (x) { return x.id === j.invitado; })[0]; return inv && inv.grupoS || ''; }
+  function reglasSorteo() { return contenido.reglasS = contenido.reglasS || {}; }
+  function puedeLlevar(c, pr) {
+    if (!pr) return true;
+    var g = grupoDe(c), hayGrupos = invitados().some(function (x) { return x.grupoS; });
+    if (!hayGrupos) return true;
+    if (pr.principal) return g === '1';
+    if (g === 'D') { var r = reglasSorteo(); return !r.D || r.D.indexOf(pr.nombre) >= 0; }
+    return true;
   }
   // Si el ganador no está, se sortea de nuevo el mismo premio
   function ganadorAusente() {
@@ -1701,7 +1742,7 @@
     return {
       ruleta: so.ruleta || null,
       premio: pa ? pa.nombre : '', img: pa ? pa.img || '' : '', principal: !!(pa && pa.principal),
-      c: j ? so.actual : null, num: j ? j.numero : 0, nombre: j ? j.nombre : '', detalle: j ? detalleJugador(j) : null,
+      c: j ? so.actual : null, num: j ? j.numero : 0, nombre: so.broma ? 'LA COMISIÓN DIRECTIVA' : j ? j.nombre : '', detalle: so.broma ? { texto: '¿Será que lo dona para sortear entre el staff? 🤔', logo: 'club-logo-comision.png' } : j ? detalleJugador(j) : null, broma: !!so.broma,
       n: so.res.length,
       lista: so.res.filter(function (r) { return !r.ausente && G.jugadores[r.c]; }).slice(-10).reverse().map(function (r) { return { premio: r.nombrePremio, num: G.jugadores[r.c].numero, nombre: G.jugadores[r.c].nombre }; })
     };
@@ -2083,7 +2124,7 @@
           paso(4, 'Terminar y sumar los puntos<small>Bingo y Adiviná el tema: 300 / 200 / 100</small>', '<button type="button" class="btn btn-red" id="bFin"' + (e.estado === 'off' ? ' disabled' : '') + '>🏁 Terminar bingo</button>') +
           paso(5, 'Resultados parciales en la pantalla<small>Trivia + bingo + Adiviná el tema (salen solos al terminar el bingo)</small>', '<button type="button" class="btn btn-gold" id="bResultados">📊 Resultados parciales</button>') +
           paso(6, 'Develar los equipos', '<button type="button" class="btn btn-gold" id="bDevelar">🎭 Develar equipos</button>') +
-          paso(7, 'Tabla final con los 3 juegos al aire libre<small>' + juegosCargados() + '</small>', '<button type="button" class="btn btn-gold" id="bFinal">🏆 Tabla final</button>') +
+          paso(7, 'Tabla final con los juegos al aire libre<small>' + juegosCargados() + '</small>', '<button type="button" class="btn btn-gold" id="bFinal">🏆 Tabla final</button>') +
           paso(8, 'Podio de campeones', '<button type="button" class="btn btn-red" id="bPodio">🥇 Podio</button>') +
           paso('🧹', 'Dejar todo en cero (después de una prueba)<small>Borra jugadores, puntos, bingo, jueces y sorteo. Quedan los invitados, las preguntas, la playlist y los premios.</small>', '<button type="button" class="btn btn-ghost" id="bCero" style="color:var(--ink);border-color:var(--cell-border)">🧹 Dejar en cero</button>') +
         '</div>' +
@@ -2279,7 +2320,7 @@
     var de = function (re) { var x = ts.filter(function (e) { return re.test(normNombre(e.grupo)); })[0]; return x ? x.valor : ''; };
     var acl = de(/aclaraci|cargo|rol|coordin|area/), sector = de(/sector/), contrato = de(/contrato/), activ = de(/activid|disciplina|deporte/);
     var texto = acl || (normNombre(sector) === 'profesores' ? 'Profe de ' + (activ || contrato) : sector) || activ;
-    var logo = logoDeTexto([acl, activ, normNombre(sector) === 'profesores' ? contrato : '', sector].join(' ')) || 'club-logo-gei.png';
+    var logo = logoDeTexto([acl, activ, normNombre(sector) === 'profesores' ? contrato : '', sector, contrato].join(' ')) || 'club-logo-gei.png';
     return { texto: texto || '', logo: logo };
   }
 
@@ -3478,7 +3519,7 @@
     var ultimo = so.res[so.res.length - 1];
     var esperandoNumero = pa && !premioSorteado(pa.id);
     var paso;
-    if (esperandoNumero) paso = '<div class="sorteo-paso"><span>Premio en juego</span><b>' + (pa.principal ? '🏆 ' : '🎁 ') + esc(pa.nombre) + '</b><button type="button" class="btn btn-gold" id="sNumero" style="font-size:18px;padding:14px 24px">🎡 Girar la ruleta de números</button></div>';
+    if (esperandoNumero) paso = '<div class="sorteo-paso"><span>Premio en juego' + (so.broma ? ' · 😄 salió la broma de la CD: ahora girá de verdad' : pa.principal && !so.bromaHecha ? ' · la 1ª tirada es la broma de la CD' : '') + '</span><b>' + (pa.principal ? '🏆 ' : '🎁 ') + esc(pa.nombre) + '</b><button type="button" class="btn btn-gold" id="sNumero" style="font-size:18px;padding:14px 24px">🎡 ' + (so.broma ? 'Ahora sí: girar de verdad' : 'Girar la ruleta de números') + '</button></div>';
     else if (pend.length) paso = '<div class="sorteo-paso"><span>Quedan ' + pend.length + ' premio' + (pend.length > 1 ? 's' : '') + ' en la ruleta' + (pp && !premioSorteado(pp.id) ? ' (y el principal al final)' : '') + '</span><button type="button" class="btn btn-gold" id="sPremio" style="font-size:18px;padding:14px 24px">' + (pend.length === 1 ? '🎁 Mostrar el último premio' : '🎡 Girar la ruleta de premios') + '</button></div>';
     else if (pp && !premioSorteado(pp.id)) paso = '<div class="sorteo-paso"><span>¡Llegó el momento!</span><b>🏆 ' + esc(pp.nombre) + '</b><button type="button" class="btn btn-gold" id="sPrincipal" style="font-size:18px;padding:14px 24px">🏆 Jugar el premio principal</button></div>';
     else if (ps.length) paso = '<div class="sorteo-paso"><b>✅ Ya se sortearon todos los premios</b><button type="button" class="btn-mini" id="sNumeroSuelto">🎡 Sortear un número sin premio</button></div>';
@@ -3502,6 +3543,7 @@
       (so.res.length ? '<section class="card"><div class="card-head"><h2>Ganadores</h2>' +
         '</div>' +
         '<ol class="sorteo-gan">' + so.res.map(function (r) { var j = G.jugadores[r.c]; return j ? '<li' + (r.ausente ? ' style="text-decoration:line-through;opacity:.5"' : '') + '><b>#' + j.numero + '</b> ' + esc(j.nombre) + (r.nombrePremio ? ' → ' + esc(r.nombrePremio) : '') + (r.ausente ? ' (no estaba)' : '') + '</li>' : ''; }).join('') + '</ol></section>' : '') +
+      htmlReglasSorteo() +
       '<section class="card"><div class="card-head" style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2>Números (' + part.length + ')</h2>' + (part.length ? '<button type="button" class="btn-mini" id="sExcel">📥 Bajar la lista en Excel (por número)</button>' : '') + '</div>' +
       (part.length ? '<div class="inv-grid">' + part.map(function (x) { var g = so.ganadores.indexOf(x.c) >= 0; return '<div class="inv-row' + (g ? ' ok' : '') + '"><span class="est" style="min-width:3.2em;text-align:left">#' + x.j.numero + '</span><span class="nom">' + esc(x.j.nombre) + '</span>' + (g ? '<span>🏆</span>' : '') + '</div>'; }).join('') + '</div>' : '<p class="muted" style="margin:0">Cuando la gente entre desde el celular, aparece acá con su número.</p>') + '</section>';
     var T = $('tabSorteo');
@@ -3509,6 +3551,7 @@
     var bloquear = function (fn) { return function () { if (enGiro()) { toast('Esperá a que termine de girar la ruleta.'); return; } fn(); }; };
     if ($('sPremio')) $('sPremio').onclick = bloquear(sortearPremio);
     if ($('sNumero')) $('sNumero').onclick = bloquear(sortearNumero);
+    T.querySelectorAll('[data-rgd]').forEach(function (x) { x.onchange = function () { var r = reglasSorteo(); var nom = x.dataset.rgd; r.D = r.D || nombresPremios(); if (x.checked) { if (r.D.indexOf(nom) < 0) r.D.push(nom); } else r.D = r.D.filter(function (n) { return n !== nom; }); guardarContenido(); }; });
     if ($('sExcel')) $('sExcel').onclick = function () { exportarInscriptos(part, so); };
     if ($('sNumeroSuelto')) $('sNumeroSuelto').onclick = bloquear(function () { so.premioActual = null; sortearNumero(); });
     if ($('sPrincipal')) $('sPrincipal').onclick = bloquear(jugarPrincipal);
@@ -3944,6 +3987,7 @@
     var final = function () {
       cancelAnimationFrame(rafRuleta);
       if (rl.tipo === 'premio') res.innerHTML = '<p class="rl-chico">Se sortea</p>' + (rl.imgs && rl.imgs[rl.idx] ? '<img class="rl-foto" src="' + esc(rl.imgs[rl.idx]) + '" alt="">' : '') + '<p class="rl-grande">🎁 ' + esc(rl.items[rl.idx]) + '</p>';
+      else if (so.broma) res.innerHTML = '<p class="rl-chico">Y el Smart TV es para…</p><img class="rl-broma" src="club-logo-comision.png" alt=""><p class="rl-grande">' + esc(so.nombre) + '</p><p class="rl-detalle" style="font-style:italic">' + esc(so.detalle.texto) + '</p>';
       else res.innerHTML = '<p class="rl-chico">¡Salió el número!</p><p class="rl-num">' + esc(rl.items[rl.idx]) + '</p><p class="rl-grande">🎉 ' + esc(so.nombre) + '</p>' + (so.detalle && (so.detalle.texto || so.detalle.logo) ? '<p class="rl-detalle"><img src="' + esc(so.detalle.logo) + '" alt="">' + esc(so.detalle.texto) + '</p>' : '') + (so.premio ? '<p class="rl-chico">gana ' + esc(so.premio) + '</p>' : '');
       res.classList.add('ver');
       pintarListaSorteo(so, false);
@@ -4032,13 +4076,13 @@
   //  - puntaje:   cada jurado pone una nota del 1 al 10 a cada equipo; se promedia entre jurados
   var MODOS_PRUEBA = { resultado: '📏 Resultado medido', puestos: '🥇 Por puesto', puntaje: '⭐ Nota del 1 al 10', votos: '🗳️ Voto de cada jurado (se promedian)' };
   // Juegos para los 3 equipos a la vez, de 4 a 6 jugadores por equipo, sin pileta
-  // Los 3 juegos al aire libre: son los únicos que puntúan los jurados (nombre y reglas se completan en ⚖️ Jueces)
-  var PRUEBAS_DEFAULT = [1, 2, 3].map(function (n) { return { id: 'aj' + n, nombre: '🏃 Juego ' + n, modo: 'puestos', unidad: '', mayorGana: true, p1: 300, p2: 200, p3: 100, valor: 30, reglas: '' }; });
+  // Los 4 juegos al aire libre: son los únicos que puntúan los jurados (nombre y reglas se completan en ⚖️ Jueces)
+  var PRUEBAS_DEFAULT = [{"id": "aj1", "nombre": "🪑 Tren de sillas", "modo": "resultado", "unidad": "segundos", "mayorGana": false, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Todo el equipo sentado en fila, una silla por jugador y una libre atrás. El último pasa la silla libre de mano en mano hasta adelante, el primero la apoya y todos se corren un lugar. Avanzan así hasta cruzar la línea. Nadie puede pararse del todo ni caminar: si pasa, el equipo retrocede una silla. Gana el menor tiempo."}, {"id": "aj2", "nombre": "🎗️ El aro de tela", "modo": "resultado", "unidad": "segundos", "mayorGana": false, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Una tela atada en forma de aro grande. Arranca en la cintura del primero; el segundo se mete adentro del aro y el primero sale, sin usar las manos. Así pasa por todo el equipo hasta el último. Si alguien toca la tela con las manos, el aro vuelve al jugador anterior. Gana el menor tiempo."}, {"id": "aj3", "nombre": "⭕ Camino de aros", "modo": "resultado", "unidad": "segundos", "mayorGana": false, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Con 2 aros: parado adentro de uno, pone el otro adelante, pasa, levanta el de atrás y lo vuelve a poner adelante, hasta el cono y vuelta. No se puede pisar afuera de los aros (si pasa, vuelve a donde estaba). Al volver le pasa los aros al siguiente; terminan cuando llegó todo el equipo. Gana el menor tiempo."}, {"id": "aj4", "nombre": "🧻 El rollo en la nuca", "modo": "resultado", "unidad": "atrapadas", "mayorGana": true, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Cada jugador apoya un rollo de papel higiénico en la nuca, se inclina de golpe hacia adelante y lo tiene que atrapar con las manos antes de que toque el piso. 3 intentos por jugador. Cada atrapada suma 1 para el equipo. Gana el equipo con más atrapadas."}];
   function juecesCfg() {
     contenido.jueces = contenido.jueces || {};
     var j = contenido.jueces;
     if (!j.pin) { j.pin = String(1000 + Math.floor(Math.random() * 9000)); }
-    if (!j.pruebas || j.version !== 4) { j.pruebas = clone(PRUEBAS_DEFAULT); j.version = 4; }
+    if (!j.pruebas || j.version !== 5) { j.pruebas = clone(PRUEBAS_DEFAULT); j.version = 5; }
     // Coreografías de Adiviná el tema: cada jurado vota 1º, 2º y 3º en cada tema y se promedian
     (typeof VIDEOS_DESCUBRI !== 'undefined' ? VIDEOS_DESCUBRI : []).forEach(function (v) {
       var id = 'coreo-' + v.video;
