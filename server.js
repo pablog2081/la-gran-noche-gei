@@ -252,7 +252,9 @@ let proximoId = 1;
 const publicos = {};   // listas que la consola comparte a pedido (invitados, temas, pruebas)
 const ID_TEMA = /^spotify:track:[A-Za-z0-9]{22}$/;
 
+let consolaQuePublica = null; // la consola que mandó el último estado: es la que tiene la pregunta abierta
 function consolaActiva() {
+  if (consolaQuePublica) { const s = io.sockets.sockets.get(consolaQuePublica); if (s && s.connected && s.data.admin) return s; }
   const sala = io.sockets.adapter.rooms.get('consola');
   if (!sala) return null;
   for (const id of sala) { const s = io.sockets.sockets.get(id); if (s && s.connected) return s; }
@@ -277,6 +279,7 @@ io.on('connection', socket => {
   socket.on('estado', v => {
     if (!socket.data.admin || !v) return;
     ultimoEstado = v;
+    consolaQuePublica = socket.id;
     socket.broadcast.except('consola').emit('estado', v);
     guardar('estado.json', v);
   });

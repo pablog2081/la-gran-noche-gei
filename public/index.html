@@ -342,6 +342,29 @@
   .p-mvp { margin: 2vh 0 0; font-size: 3vh; color: var(--parchment-text); }
   .p-mvp b { color: var(--gold-bright); }
   .hb-row .nom small { font-weight: 600; opacity: .7; }
+  /* Placa de escudos y placa de mensajes (cartelera del proyector) */
+  .home-escudos, .home-muro { position: relative; flex: 1; overflow: hidden; background: radial-gradient(ellipse at center, #1f5079 0%, #10304d 70%, #0b2238 100%); color: #f5f8fb; }
+  .esc-ring { position: absolute; left: 50%; top: 47%; width: min(84vh, 92vw); height: min(84vh, 92vw); transform: translate(-50%, -50%); }
+  .esc-ring img { position: absolute; width: 13%; height: 13%; object-fit: contain; transform: translate(-50%, -50%) scale(.2); opacity: 0; filter: drop-shadow(0 .6vh 1.2vh rgba(0,0,0,.45)); animation: escEntra .7s cubic-bezier(.2,1.4,.4,1) forwards; }
+  .esc-ring .esc-centro { width: 34%; height: 34%; left: 50%; top: 50%; animation: escCentro 1.1s cubic-bezier(.2,1.2,.4,1) forwards; }
+  .esc-ring::before { content: ''; position: absolute; inset: 9%; border-radius: 50%; border: .5vh dashed rgba(217,163,49,.55); animation: escGiro 60s linear infinite; }
+  .esc-pie { position: absolute; left: 3vw; top: 3vh; text-align: center; font-family: var(--font-display); font-weight: 700; font-size: 4.2vh; color: #F2C45A; margin: 0; max-width: 22vw; line-height: 1.15; }
+  @keyframes escEntra { to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+  @keyframes escCentro { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.3) rotate(-25deg); } 100% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(0); } }
+  @keyframes escGiro { to { transform: rotate(360deg); } }
+  .muro-cab { display: flex; align-items: center; gap: 2vw; padding: 3vh 4vw 1vh; }
+  .muro-cab img { height: 9vh; }
+  .muro-cab h2 { font-family: var(--font-display); font-weight: 700; font-size: 6vh; margin: 0; color: #fff; }
+  .muro-cab p { margin: .4vh 0 0; font-size: 2.4vh; color: #C3D6E4; }
+  .muro-grid.pocos { grid-template-columns: minmax(0, 1fr); max-width: 70vw; margin: 0 auto; }
+  .muro-grid.pocos .muro-msj { font-size: 4.4vh; padding: 2.6vh 2.6vw; }
+  .muro-grid.pocos .muro-msj b { font-size: 2.8vh; }
+  .muro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.2vh 2.4vw; padding: 2vh 4vw 4vh; }
+  .muro-msj { background: #fff; color: #16283A; border-radius: 2.4vh; padding: 1.8vh 2vw; font-size: 3vh; line-height: 1.25; position: relative; box-shadow: 0 .8vh 2vh rgba(0,0,0,.3); opacity: 0; transform: translateY(2vh); animation: muroEntra .6s ease forwards; overflow-wrap: anywhere; }
+  .muro-msj b { display: block; color: #C9852C; font-size: 2.3vh; margin-bottom: .4vh; }
+  .muro-vacio { text-align: center; font-size: 4vh; margin: 14vh 4vw 0; line-height: 1.4; }
+  @keyframes muroEntra { to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .esc-ring img, .esc-ring .esc-centro, .muro-msj { animation-duration: .01s; } .esc-ring::before { animation: none; } }
   /* Cartelera de inicio (pantalla) */
   .home-flyer { position: relative; flex: 1; background: var(--cartelera-bg); color: var(--cartelera-ink); overflow: hidden; }
   .home-slide { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 40px 40px min(150px, 15vh); text-align: center; opacity: 0; visibility: hidden; transition: opacity .6s ease; }
@@ -800,6 +823,8 @@
       <div class="home-price-list" id="homeJuegos"></div>
     </div>
   </div>
+  <div class="home-escudos" id="homeEscudos" hidden></div>
+  <div class="home-muro" id="homeMuro" hidden></div>
   <div class="p-stage" id="pStage" hidden>
     <div class="p-top">
       <img class="club-logo" src="club-logo-gei.png" alt="">
@@ -2028,6 +2053,7 @@
     Object.keys(v).forEach(function (id) { v[id] = Math.round(v[id] / tamEquipo(id) * 100) / 100; });
     return v;
   }
+  function adivinaPorJurado() { var a = (G.juezAplicado || {})[ADIVINA_PRUEBA.id]; return !!a && Object.keys(a).some(function (k) { return a[k]; }); }
   // Suma (o corrige) los puntos de un juego por ranking a los equipos
   function aplicarRanking(clave, nuevos) {
     G.rankAplicado = G.rankAplicado || {};
@@ -2041,19 +2067,19 @@
     if (G.fase === 'pregunta') revelar();
     e.estado = 'fin'; clearInterval(timerSonando);
     aplicarRanking('bingo', puntosPorRanking(valoresBingo()));
-    aplicarRanking('descubri', puntosPorRanking(valoresDescubri()));
+    if (!adivinaPorJurado()) aplicarRanking('descubri', puntosPorRanking(valoresDescubri()));
     G.resModo = 'parcial'; G.fase = 'resultados'; publicar(); renderBingo();
   }
   // Resultados: 'parcial' = trivia + bingo + Adiviná el tema; 'final' = eso + los 3 juegos de los jueces
   function resultadosEquipos(modo) {
     var ra = G.rankAplicado || {}, ja = G.juezAplicado || {}, todas = juecesCfg().pruebas;
-    var juegos = todas.filter(function (p) { return p.grupo !== 'coreo'; }), coreos = todas.filter(function (p) { return p.grupo === 'coreo'; });
+    var juegos = todas.filter(function (p) { return p.grupo !== 'coreo' && p.grupo !== 'adivina'; }), coreos = todas.filter(function (p) { return p.grupo === 'coreo'; });
     var filas = EQUIPOS_FIJOS.map(function (f) {
       var e = G.equipos[f.id], aire = 0, juegosEq = {}, coreo = 0;
       Object.keys(ja).forEach(function (k) { aire += ja[k][f.id] || 0; });
       juegos.forEach(function (pr) { juegosEq[pr.id] = (ja[pr.id] || {})[f.id] || 0; });
       coreos.forEach(function (pr) { coreo += (ja[pr.id] || {})[f.id] || 0; });
-      var bingo = (ra.bingo || {})[f.id] || 0, desc = (ra.descubri || {})[f.id] || 0, trivia = e.puntos - aire - bingo - desc;
+      var bingo = (ra.bingo || {})[f.id] || 0, descCel = (ra.descubri || {})[f.id] || 0, desc = descCel + ((ja[ADIVINA_PRUEBA.id] || {})[f.id] || 0), trivia = e.puntos - aire - bingo - descCel;
       return { id: f.id, nombre: f.nombre, color: f.color, trivia: trivia, bingo: bingo, descubri: desc, coreo: coreo, juegos: juegosEq };
     });
     // Puntaje parejo: cada juego reparte 300 / 200 / 100 entre 1º, 2º y 3º (los empates comparten el mejor puesto)
@@ -2550,7 +2576,7 @@
     $('advResp').onchange = function () { r.tiempo = Math.max(5, Math.min(120, parseInt(this.value, 10) || 15)); guardarContenido(); };
     $('advPuntuar').onclick = function () {
       if (!confirm('¿Sumar a los equipos los puntos de Adiviná el tema (300 / 200 / 100)? Si ya los habías sumado, se corrigen.')) return;
-      aplicarRanking('descubri', puntosPorRanking(valoresDescubri())); publicar(); renderAdivina(); toast('🏁 Puntos de Adiviná el tema sumados.');
+      if (adivinaPorJurado()) { toast('El jurado ya cargó Adiviná el tema: vale lo del jurado.', 5000); return; } aplicarRanking('descubri', puntosPorRanking(valoresDescubri())); publicar(); renderAdivina(); toast('🏁 Puntos de Adiviná el tema sumados.');
     };
   }
 
@@ -3747,16 +3773,37 @@
   // Cartelera de Inicio: rota entre la tabla por equipos, la individual, el buffet y los precios
   var slideIdx = 0, slideTimer = null, segActual = 0;
   function hayPrecios(obj) { return Object.keys(obj || {}).some(function (k) { return obj[k] && obj[k].on && String(obj[k].precio || '').trim(); }); }
+  // Rota entre la tabla por equipos, la placa de escudos y la de mensajes
   function slidesDisponibles() {
-    var ids = ['tabla'];
-    if (V && (V.jugadores || []).length) ids.push('jugadores');
+    var ids = ['tabla', 'escudos'];
+    if (V && V.muroOn !== false) ids.push('mensajes');
     return ids;
+  }
+  var ESCUDOS_DEP = ['futbol', 'basquet', 'voley', 'handball', 'hockey', 'rugby', 'tenis', 'padel', 'pelotapaleta', 'esgrima', 'ajedrez', 'natatorio', 'gimnasio', 'gimdeportiva', 'ritmica', 'iniciacion', 'colonia'];
+  function renderEscudos() {
+    var n = ESCUDOS_DEP.length, h = '<div class="esc-ring"><img class="esc-centro" src="club-logo-gei.png" alt="Club GEI">';
+    ESCUDOS_DEP.forEach(function (d, i) {
+      var a = -Math.PI / 2 + i * 2 * Math.PI / n, x = 50 + 41 * Math.cos(a), y = 50 + 41 * Math.sin(a);
+      h += '<img src="club-logo-' + d + '.png" alt="" style="left:' + x.toFixed(2) + '%;top:' + y.toFixed(2) + '%;animation-delay:' + (0.9 + i * 0.32).toFixed(2) + 's">';
+    });
+    $('homeEscudos').innerHTML = h + '</div><p class="esc-pie">Un club hecho familia 💙</p>';
+  }
+  function renderMuroPlaca() {
+    var lista = ((V && V.mensajes) || []).slice(-8).reverse();
+    $('homeMuro').innerHTML = '<div class="muro-cab"><img src="club-logo-gei.png" alt=""><div><h2>💬 Mensajes de la noche</h2><p>Mandá el tuyo desde el celu con el botón “💬 Dejá un mensaje”.</p></div></div>' +
+      (lista.length ? '<div class="muro-grid' + (lista.length <= 4 ? ' pocos' : '') + '">' + lista.map(function (x, i) { return '<div class="muro-msj" style="animation-delay:' + (i * 0.25).toFixed(2) + 's"><b>' + esc(x.n) + '</b>' + esc(x.txt) + '</div>'; }).join('') + '</div>'
+        : '<p class="muro-vacio">Todavía no hay mensajes.<br>¡Escribí el primero desde tu celu! 📱</p>');
   }
   function mostrarSlide(id) {
     var tabla = id === 'tabla' || id === 'jugadores';
     $('homeBoard').hidden = !tabla;
-    $('homeFlyer').hidden = tabla;
-    if (tabla) renderTabla(id);
+    $('homeEscudos').hidden = id !== 'escudos';
+    $('homeMuro').hidden = id !== 'mensajes';
+    $('homeFlyer').hidden = true;
+    if (id === 'escudos') renderEscudos();
+    if (id === 'mensajes') renderMuroPlaca();
+    var muro = $('pMuro'); if (muro) muro.style.visibility = id === 'mensajes' ? 'hidden' : '';
+    if (tabla) renderTabla('tabla');
     document.querySelectorAll('.home-slide').forEach(function (s) { s.classList.toggle('active', s.dataset.slide === id); });
   }
   function arrancarCartelera() {
@@ -3770,7 +3817,7 @@
       var ids2 = slidesDisponibles(); slideIdx = (slideIdx + 1) % ids2.length; mostrarSlide(ids2[slideIdx]);
     }, seg * 1000);
   }
-  function pararCartelera() { clearInterval(slideTimer); slideTimer = null; segActual = 0; $('homeFlyer').hidden = true; }
+  function pararCartelera() { clearInterval(slideTimer); slideTimer = null; segActual = 0; $('homeFlyer').hidden = true; $('homeEscudos').hidden = true; $('homeMuro').hidden = true; var muro = $('pMuro'); if (muro) muro.style.visibility = ''; }
   function filaPrecio(label, precio, img, emoji) {
     return '<div class="home-price-row">' + (img ? '<img class="home-price-icon" src="' + img + '" alt="">' : '<span class="home-price-emoji">' + emoji + '</span>') + '<span class="home-price-label">' + esc(label) + '</span><span class="home-price-dots"></span><span class="home-price-value">' + esc(precio) + '</span></div>';
   }
@@ -4114,15 +4161,24 @@
   //  - resultado: el jurado carga lo que hizo cada equipo (encestes, segundos…) y el sistema arma 1º, 2º y 3º
   //  - puestos:   el jurado toca directamente el puesto de cada equipo
   //  - puntaje:   cada jurado pone una nota del 1 al 10 a cada equipo; se promedia entre jurados
+  var ADIVINA_PRUEBA = { id: 'adivina-total', nombre: '🎧 Adiviná el tema (los 9 temas)', modo: 'puestos', grupo: 'adivina', unidad: '', mayorGana: true, p1: 300, p2: 200, p3: 100, valor: 30, reglas: 'Al terminar los 9 temas: ¿qué equipo adivinó más? Marcá 1º (el que más adivinó), 2º y 3º.' };
   var MODOS_PRUEBA = { resultado: '📏 Resultado medido', puestos: '🥇 Por puesto', puntaje: '⭐ Nota del 1 al 10', votos: '🗳️ Voto de cada jurado (se promedian)' };
   // Juegos para los 3 equipos a la vez, de 4 a 6 jugadores por equipo, sin pileta
   // Los 4 juegos al aire libre: son los únicos que puntúan los jurados (nombre y reglas se completan en ⚖️ Jueces)
-  var PRUEBAS_DEFAULT = [{"id": "aj1", "nombre": "🪑 Tren de sillas", "modo": "resultado", "unidad": "segundos", "mayorGana": false, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Todo el equipo sentado en fila, una silla por jugador y una libre atrás. El último pasa la silla libre de mano en mano hasta adelante, el primero la apoya y todos se corren un lugar. Avanzan así hasta cruzar la línea. Nadie puede pararse del todo ni caminar: si pasa, el equipo retrocede una silla. Gana el menor tiempo."}, {"id": "aj2", "nombre": "🎗️ El aro de tela", "modo": "resultado", "unidad": "segundos", "mayorGana": false, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Una tela atada en forma de aro grande. Arranca en la cintura del primero; el segundo se mete adentro del aro y el primero sale, sin usar las manos. Así pasa por todo el equipo hasta el último. Si alguien toca la tela con las manos, el aro vuelve al jugador anterior. Gana el menor tiempo."}, {"id": "aj3", "nombre": "⭕ Camino de aros", "modo": "resultado", "unidad": "segundos", "mayorGana": false, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Con 2 aros: parado adentro de uno, pone el otro adelante, pasa, levanta el de atrás y lo vuelve a poner adelante, hasta el cono y vuelta. No se puede pisar afuera de los aros (si pasa, vuelve a donde estaba). Al volver le pasa los aros al siguiente; terminan cuando llegó todo el equipo. Gana el menor tiempo."}, {"id": "aj4", "nombre": "🧻 El rollo en la nuca", "modo": "resultado", "unidad": "atrapadas", "mayorGana": true, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Cada jugador apoya un rollo de papel higiénico en la nuca, se inclina de golpe hacia adelante y lo tiene que atrapar con las manos antes de que toque el piso. 3 intentos por jugador. Cada atrapada suma 1 para el equipo. Gana el equipo con más atrapadas."}];
+  var PRUEBAS_DEFAULT = [{"id": "aj1", "nombre": "🪑 Tren de sillas", "modo": "puestos", "unidad": "segundos", "mayorGana": false, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Todo el equipo sentado en fila, una silla por jugador y una libre atrás. El último pasa la silla libre de mano en mano hasta adelante, el primero la apoya y todos se corren un lugar. Avanzan así hasta cruzar la línea. Nadie puede pararse del todo ni caminar: si pasa, el equipo retrocede una silla. Gana el menor tiempo."}, {"id": "aj2", "nombre": "🎗️ El aro de tela", "modo": "puestos", "unidad": "segundos", "mayorGana": false, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Una tela atada en forma de aro grande. Arranca en la cintura del primero; el segundo se mete adentro del aro y el primero sale, sin usar las manos. Así pasa por todo el equipo hasta el último. Si alguien toca la tela con las manos, el aro vuelve al jugador anterior. Gana el menor tiempo."}, {"id": "aj3", "nombre": "⭕ Camino de aros", "modo": "puestos", "unidad": "segundos", "mayorGana": false, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Con 2 aros: parado adentro de uno, pone el otro adelante, pasa, levanta el de atrás y lo vuelve a poner adelante, hasta el cono y vuelta. No se puede pisar afuera de los aros (si pasa, vuelve a donde estaba). Al volver le pasa los aros al siguiente; terminan cuando llegó todo el equipo. Gana el menor tiempo."}, {"id": "aj4", "nombre": "🧻 El rollo en la nuca", "modo": "puestos", "unidad": "atrapadas", "mayorGana": true, "p1": 300, "p2": 200, "p3": 100, "valor": 30, "reglas": "Cada jugador apoya un rollo de papel higiénico en la nuca, se inclina de golpe hacia adelante y lo tiene que atrapar con las manos antes de que toque el piso. 3 intentos por jugador. Cada atrapada suma 1 para el equipo. Gana el equipo con más atrapadas."}];
   function juecesCfg() {
     contenido.jueces = contenido.jueces || {};
     var j = contenido.jueces;
     if (!j.pin) { j.pin = String(1000 + Math.floor(Math.random() * 9000)); }
-    if (!j.pruebas || j.version !== 5) { j.pruebas = clone(PRUEBAS_DEFAULT); j.version = 5; }
+    if (!j.pruebas || (j.version !== 5 && j.version !== 6)) { j.pruebas = clone(PRUEBAS_DEFAULT); j.version = 6; }
+    if (j.version !== 6) {   // v6: todos los juegos se puntúan solo con 1º, 2º y 3º (300 / 200 / 100)
+      j.pruebas.forEach(function (p) { if (p.grupo !== 'coreo' && (p.modo === 'resultado' || p.modo === 'puntaje')) { p.modo = 'puestos'; p.p1 = 300; p.p2 = 200; p.p3 = 100; } });
+      j.version = 6;
+    }
+    if (!j.pruebas.some(function (p) { return p.id === ADIVINA_PRUEBA.id; }) && !j.adivinaQuitada) {
+      var iCo = j.pruebas.findIndex(function (p) { return p.grupo === 'coreo'; });
+      j.pruebas.splice(iCo < 0 ? j.pruebas.length : iCo, 0, clone(ADIVINA_PRUEBA));
+    }
     // Coreografías de Adiviná el tema: cada jurado vota 1º, 2º y 3º en cada tema y se promedian
     (typeof VIDEOS_DESCUBRI !== 'undefined' ? VIDEOS_DESCUBRI : []).forEach(function (v) {
       var id = 'coreo-' + v.video;
@@ -4205,12 +4261,16 @@
         reg.puestos = puestosDeResultados(reg.res, pr.mayorGana);
       } else {
         EQUIPOS_FIJOS.forEach(function (f) { var pu = Number(a.puestos && a.puestos[f.id]); if (pu >= 1 && pu <= 3) reg.puestos[f.id] = pu; });
-        if (!Object.keys(reg.puestos).length) return { ok: false, msg: 'Tocá el puesto de cada equipo.' };
+        var usP = Object.keys(reg.puestos).map(function (k) { return reg.puestos[k]; });
+        if (usP.length < EQUIPOS_FIJOS.length || usP.some(function (x, i) { return usP.indexOf(x) !== i; })) return { ok: false, msg: 'Marcá quién ganó, quién salió 2º y quién 3º (uno cada uno).' };
+        // un resultado nuevo de esta prueba reemplaza al anterior (no se suman dos veces)
+        G.juez.forEach(function (x) { if (x.prueba === pr.id && !x.anulada) x.anulada = true; });
       }
       EQUIPOS_FIJOS.forEach(function (f) { reg.pts[f.id] = puntosPorPuesto(pr, reg.puestos[f.id]); });
     }
     G.juez.push(reg);
     var total = recalcularPrueba(pr);
+    if (pr.grupo === 'adivina') aplicarRanking('descubri', {});   // manda lo del jurado: no se suma también lo de los celulares
     if (pr.modo === 'puntaje' || pr.modo === 'votos') reg.pts = total;
     if (pr.modo !== 'votos') G.anuncio = { t: Date.now(), nombre: pr.nombre, pts: pr.modo === 'puntaje' ? total : reg.pts, puestos: reg.puestos, res: reg.res || null, unidad: pr.unidad || '', notas: pr.modo === 'puntaje' };
     publicar();
@@ -4242,7 +4302,7 @@
     var link = location.origin + '/jueces';
     var aplicado = G.juezAplicado || {};
     $('tabJueces').innerHTML =
-      '<section class="card"><div class="card-head"><h2>Jurados</h2><p>Para las pruebas al aire libre. Cada jurado entra desde su celular, elige la prueba y carga lo que hizo cada equipo. Los puntos se suman solos a la tabla y el resultado aparece en el proyector.</p></div>' +
+      '<section class="card"><div class="card-head"><h2>Jurados</h2><p>Para los juegos de afuera, Adiviná el tema y las coreos. Cada jurado entra desde su celular, elige el juego y marca quién salió 1º, 2º y 3º (300 / 200 / 100). En las coreos vota cada jurado, tema por tema, y se promedian. Los puntos se suman solos a la tabla y el resultado aparece en el proyector.</p></div>' +
       '<div class="jz-acceso"><div id="jzQr" class="jz-qr"></div><div style="flex:1;min-width:220px"><p class="hint" style="margin:0 0 4px">Link para los jurados</p><p style="margin:0 0 10px;font-weight:800;word-break:break-all">' + esc(link) + '</p>' +
       '<div class="row-actions" style="margin:0 0 12px"><button type="button" class="btn-mini" id="jzCopiar">📋 Copiar link</button></div>' +
       '<label class="field" style="max-width:240px">PIN de los jurados<input type="text" id="jzPin" maxlength="8" inputmode="numeric" value="' + esc(cfg.pin) + '"></label><p class="hint">Es distinto del PIN de la consola. Pasáselo solo a los jurados.</p></div></div>' +
@@ -4281,11 +4341,11 @@
     T.querySelectorAll('[data-prv]').forEach(function (inp) { inp.onchange = function () { var x = prueba(inp.dataset.prv); if (x) { x.valor = Math.max(0, Math.round(Number(inp.value) || 0)); recalcularPrueba(x); publicar(); cambio(true); } }; });
     T.querySelectorAll('[data-prr]').forEach(function (inp) { inp.onchange = function () { var x = prueba(inp.dataset.prr); if (x) { x.reglas = limpio(inp.value, 300); cambio(); } }; });
     T.querySelectorAll('[data-prp]').forEach(function (inp) { inp.onchange = function () { var x = prueba(inp.dataset.prp); if (x) { x[inp.dataset.k] = Math.round(Number(inp.value) || 0); cambio(); } }; });
-    T.querySelectorAll('[data-prdel]').forEach(function (b) { b.onclick = function () { if (/^coreo-/.test(b.dataset.prdel)) { cfg.coreosQuitadas = (cfg.coreosQuitadas || []).concat([b.dataset.prdel]); } cfg.pruebas = cfg.pruebas.filter(function (p) { return p.id !== b.dataset.prdel; }); cambio(true); }; });
+    T.querySelectorAll('[data-prdel]').forEach(function (b) { b.onclick = function () { if (/^coreo-/.test(b.dataset.prdel)) { cfg.coreosQuitadas = (cfg.coreosQuitadas || []).concat([b.dataset.prdel]); } if (b.dataset.prdel === ADIVINA_PRUEBA.id) cfg.adivinaQuitada = true; cfg.pruebas = cfg.pruebas.filter(function (p) { return p.id !== b.dataset.prdel; }); cambio(true); }; });
     T.querySelectorAll('[data-jzanular]').forEach(function (b) { b.onclick = function () { anularCarga(b.dataset.jzanular); }; });
     $('jzNueva').onsubmit = function (ev) {
       ev.preventDefault(); var n = limpio($('jzNombre').value, 50); if (n.length < 2) return;
-      cfg.pruebas.push({ id: uid('pr'), nombre: n, modo: 'resultado', unidad: 'puntos', mayorGana: true, p1: 300, p2: 200, p3: 100, valor: 30, reglas: '' }); cambio(true);
+      cfg.pruebas.push({ id: uid('pr'), nombre: n, modo: 'puestos', unidad: 'puntos', mayorGana: true, p1: 300, p2: 200, p3: 100, valor: 30, reglas: '' }); cambio(true);
     };
   }
 
@@ -4326,15 +4386,15 @@
     var cuerpoEq = function (f) {
       if (modo === 'resultado') return '<input class="j-input jz-num" data-eqres="' + f.id + '" type="number" inputmode="decimal" step="any" placeholder="' + esc(pr.unidad || 'Resultado') + '" aria-label="Resultado de ' + f.nombre + '">';
       if (modo === 'puntaje') return '<div class="jz-notas" data-eq="' + f.id + '">' + [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(function (n) { return '<button type="button" data-nota="' + n + '">' + n + '</button>'; }).join('') + '</div>';
-      return '<div class="jz-puestos" data-eq="' + f.id + '">' + [1, 2, 3].map(function (n) { return '<button type="button" data-pu="' + n + '">' + n + 'º<small>' + fmt(pr['p' + n]) + '</small></button>'; }).join('') + '</div>';
+      return '<div class="jz-puestos" data-eq="' + f.id + '">' + [1, 2, 3].map(function (n) { return '<button type="button" data-pu="' + n + '">' + ['🥇', '🥈', '🥉'][n - 1] + ' ' + n + 'º<small>' + (modo === 'puestos' ? ['ganó', 'segundo', 'último'][n - 1] + ' · ' : '') + fmt(pr['p' + n]) + '</small></button>'; }).join('') + '</div>';
     };
     var ayuda = modo === 'resultado' ? 'Cargá cuántos ' + esc(pr.unidad || 'puntos') + ' hizo cada equipo. ' + (pr.mayorGana ? 'Gana el que más hace.' : 'Gana el que menos tarda.') + ' Los puestos se arman solos.'
       : modo === 'puntaje' ? 'Poné una nota del 1 al 10 a cada equipo. Se promedia con las notas de los otros jurados. Si te equivocás, cargá de nuevo: tu nota anterior se reemplaza.'
       : modo === 'votos' ? 'Elegí quién fue 1º, 2º y 3º. Tu voto se promedia con el de los otros jurados. Si te equivocás, votá de nuevo: se reemplaza tu voto anterior.'
-      : 'Tocá el puesto de cada equipo.';
+      : 'Marcá quién ganó (1º), quién salió 2º y quién salió último (3º). Suma ' + fmt(pr.p1) + ' / ' + fmt(pr.p2) + ' / ' + fmt(pr.p3) + ' puntos.';
     m.innerHTML = '<div class="j-card"><p class="hint" style="margin:0 0 4px">⚖️ Resultado de</p><h2>' + esc(pr.nombre) + '</h2>' +
       (pr.reglas ? '<p class="jz-regla">📋 ' + esc(pr.reglas) + '</p>' : '') +
-      (pr.hecha && modo !== 'puntaje' && modo !== 'votos' ? '<p class="j-state pendiente" style="margin:8px 0">Esta prueba ya tiene un resultado cargado.</p>' : '') +
+      (pr.hecha && modo !== 'puntaje' && modo !== 'votos' ? '<p class="j-state pendiente" style="margin:8px 0">Esta prueba ya tiene un resultado cargado.' + (modo === 'puestos' ? ' Si cargás de nuevo, se reemplaza.' : '') + '</p>' : '') +
       '<p class="hint" style="margin:8px 0 12px">' + ayuda + '</p>' +
       '<div id="jzEquipos">' + EQUIPOS_FIJOS.map(function (f) { return '<div class="jz-eq" style="--c:' + f.color + ';--t:' + tintaDe(f.color) + '"><b>' + f.nombre + '</b>' + cuerpoEq(f) + '</div>'; }).join('') + '</div>' +
       '<button type="button" class="btn btn-gold" id="jzEnviar" style="width:100%;font-size:16px;margin-top:14px">Cargar resultado</button>' +
@@ -4344,7 +4404,7 @@
       b.onclick = function () {
         var eq = b.parentNode.dataset.eq, n = Number(b.dataset.pu);
         puestos[eq] = puestos[eq] === n ? 0 : n;
-        if (modo === 'votos' && puestos[eq]) Object.keys(puestos).forEach(function (k) { if (k !== eq && puestos[k] === n) { puestos[k] = 0; m.querySelector('.jz-puestos[data-eq="' + k + '"]').querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); }); } });
+        if ((modo === 'votos' || modo === 'puestos') && puestos[eq]) Object.keys(puestos).forEach(function (k) { if (k !== eq && puestos[k] === n) { puestos[k] = 0; m.querySelector('.jz-puestos[data-eq="' + k + '"]').querySelectorAll('button').forEach(function (x) { x.classList.remove('on'); }); } });
         b.parentNode.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', Number(x.dataset.pu) === puestos[eq]); });
       };
     });
@@ -4369,7 +4429,7 @@
         resumen = EQUIPOS_FIJOS.map(function (f) { return f.nombre + ': ' + notas[f.id]; }).join(' · ');
       } else {
         if (!EQUIPOS_FIJOS.some(function (f) { return puestos[f.id]; })) { toast('Tocá el puesto de cada equipo.'); return; }
-        if (modo === 'votos' && EQUIPOS_FIJOS.some(function (f) { return !puestos[f.id]; })) { toast('Elegí 1º, 2º y 3º.'); return; }
+        if ((modo === 'votos' || modo === 'puestos') && EQUIPOS_FIJOS.some(function (f) { return !puestos[f.id]; })) { toast('Elegí 1º, 2º y 3º.'); return; }
         datos.puestos = puestos;
         resumen = EQUIPOS_FIJOS.map(function (f) { return f.nombre + ': ' + (puestos[f.id] ? puestos[f.id] + 'º' : '—'); }).join(' · ');
       }
@@ -4380,7 +4440,7 @@
         var si = this; si.disabled = true; si.textContent = 'Enviando…';
         enviarAccion(datos).then(function (r) {
           if (r.yaCargada) {
-            $('jzConf').innerHTML = '<p>Esta prueba <b>ya tiene un resultado</b>. ¿Sumar este resultado igual (por ejemplo, una segunda vuelta)?</p><div style="display:flex;gap:10px"><button type="button" class="btn btn-gold" id="jzIgual" style="flex:1">Sí, sumar igual</button><button type="button" class="btn-mini" id="jzNo2">Cancelar</button></div>';
+            $('jzConf').innerHTML = (modo === 'puestos' ? '<p>Esta prueba <b>ya tiene un resultado</b>. ¿Reemplazarlo por este?</p><div style="display:flex;gap:10px"><button type="button" class="btn btn-gold" id="jzIgual" style="flex:1">Sí, reemplazar</button>' : '<p>Esta prueba <b>ya tiene un resultado</b>. ¿Sumar este resultado igual (por ejemplo, una segunda vuelta)?</p><div style="display:flex;gap:10px"><button type="button" class="btn btn-gold" id="jzIgual" style="flex:1">Sí, sumar igual</button>') + '<button type="button" class="btn-mini" id="jzNo2">Cancelar</button></div>';
             $('jzNo2').onclick = function () { juezSel = null; renderJuez(); };
             $('jzIgual').onclick = function () { datos.otraVez = true; enviar.call(this); };
             return;
