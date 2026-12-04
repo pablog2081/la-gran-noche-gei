@@ -3066,7 +3066,7 @@
     }).join('');
     $('tabInicio').innerHTML =
       '<header class="masthead"><img class="club-logo" src="' + sportOf(G.club).src + '" alt=""><p class="eyebrow">Club GEI</p><h1>La gran noche de la <span>familia GEI</span></h1><p class="sub">Elegí la ronda que sigue. Mientras tanto, el proyector muestra la tabla de posiciones.</p></header>' +
-      '<section class="card"><div class="card-head"><h2>' + (eventoCerrado ? '🔒 La noche está cerrada' : '🔒 Terminar la noche') + '</h2><p>' + (eventoCerrado ? 'Todos quedaron desconectados: celulares, jurado, botonera y proyector muestran “¡Gracias por venir!”. Solo esta consola sigue andando.' : 'Desconecta a todos (celulares, jurado, botonera y proyector) y les muestra “¡Gracias por venir!”. Esta consola sigue andando y se puede volver a abrir.') + '</p></div><div class="row-actions"><button type="button" class="btn ' + (eventoCerrado ? 'btn-gold' : 'btn-red') + '" id="btnCerrarNoche">' + (eventoCerrado ? '🔓 Volver a abrir las páginas' : '🔒 Terminar la noche y desconectar a todos') + '</button></div></section>' +
+      '<section class="card"><div class="card-head"><h2>' + (eventoCerrado ? '🔒 La noche está cerrada' : '🔒 Terminar la noche') + '</h2><p>' + (eventoCerrado ? 'Todos quedaron desconectados: celulares, jurado, botonera y proyector muestran “¡Gracias por venir!”. Solo esta consola sigue andando.' : 'Desconecta a todos (celulares, jurado, botonera y proyector) y les muestra “¡Gracias por venir!”. Esta consola sigue andando y se puede volver a abrir.') + '</p></div><div class="row-actions"><button type="button" class="btn ' + (eventoCerrado ? 'btn-gold' : 'btn-red') + '" id="btnCerrarNoche">' + (eventoCerrado ? '🔓 Volver a abrir las páginas' : '🔒 Terminar la noche y desconectar a todos') + '</button><button type="button" class="btn btn-ghost" id="btnBajarDatos">📥 Bajar todos los datos de la noche</button></div></section>' +
       '<section class="card"><div class="card-head"><h2>🧪 Abrir las otras pantallas</h2><p>Para probar desde esta compu: cada botón abre una ventana nueva.</p></div><div class="row-actions" style="flex-wrap:wrap;gap:10px;margin:0">' +
         [['/pantalla', '📽️ Proyector'], ['/jugar', '📱 App de jugador'], ['/jueces', '⚖️ App de jurado'], ['/botonera', '🎡 Botonera del sorteo'], ['/cuatro.html', '🧩 Las 4 juntas']].map(function (x) { return '<a class="btn btn-gold" style="text-decoration:none" href="' + x[0] + '" target="_blank" rel="noopener">' + x[1] + '</a>'; }).join('') +
       '</div></section>' +
@@ -3082,6 +3082,13 @@
     $('tabInicio').querySelectorAll('[data-ronda]').forEach(function (b) { b.onclick = function () { rondaVista = Number(b.dataset.ronda); mostrarTab('vivo'); }; });
     $('btnCartelera').onclick = function () { irA('inicio'); toast('La pantalla muestra la tabla general'); };
     $('btnProyector').onclick = abrirProyector;
+    $('btnBajarDatos').onclick = function () {
+      var c = clone(contenido); if (c.jueces) delete c.jueces.pin;   // sin claves
+      var datos = { app: 'la-gran-noche-gei', bajado: new Date().toISOString(), estado: G, contenido: c };
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(datos)], { type: 'application/json' }));
+      a.download = 'Datos_gran_noche_GEI.json'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      toast('📥 Se bajó Datos_gran_noche_GEI.json (queda en Descargas).');
+    };
     $('btnCerrarNoche').onclick = function () {
       var cerrar = !eventoCerrado;
       if (cerrar && !confirm('¿Terminar la noche? Se desconectan todos los celulares, el jurado, la botonera y el proyector.')) return;
