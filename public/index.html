@@ -1355,6 +1355,13 @@
     document.body.appendChild(d);
     $('usarEstaConsola').onclick = function () { location.reload(); };
   });
+  // Terminó la noche: celulares, jurado, botonera y proyector se desconectan (la consola sigue)
+  var eventoCerrado = false;
+  socket.on('cerrado', function () {
+    if (role === 'control' || location.pathname === '/' || location.pathname === '/index.html') { eventoCerrado = true; try { if ($('tabInicio') && $('btnCerrarNoche')) renderInicio(); } catch (e) {} return; }
+    document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0A3D5C;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box"><div><img src="/club-logo-gei.png" alt="" style="width:120px"><h1 style="font-size:28px;margin:16px 0 8px">¡Gracias por venir! 💙</h1><p style="font-size:18px;color:#cfe0ec;margin:0">La gran noche de la familia GEI terminó.<br>Nos vemos la próxima.</p></div></div>';
+    try { socket.disconnect(); } catch (e) {}
+  });
   socket.on('spotifyRefresh', function (rt) { if (role === 'control' && rt) lsSet('spotify', rt); });
   socket.on('connect', function () {
     if (role === 'pantalla' || role === 'jugador' || role === 'botonera') socket.emit('hola', role);
@@ -3059,6 +3066,7 @@
     }).join('');
     $('tabInicio').innerHTML =
       '<header class="masthead"><img class="club-logo" src="' + sportOf(G.club).src + '" alt=""><p class="eyebrow">Club GEI</p><h1>La gran noche de la <span>familia GEI</span></h1><p class="sub">Elegí la ronda que sigue. Mientras tanto, el proyector muestra la tabla de posiciones.</p></header>' +
+      '<section class="card"><div class="card-head"><h2>' + (eventoCerrado ? '🔒 La noche está cerrada' : '🔒 Terminar la noche') + '</h2><p>' + (eventoCerrado ? 'Todos quedaron desconectados: celulares, jurado, botonera y proyector muestran “¡Gracias por venir!”. Solo esta consola sigue andando.' : 'Desconecta a todos (celulares, jurado, botonera y proyector) y les muestra “¡Gracias por venir!”. Esta consola sigue andando y se puede volver a abrir.') + '</p></div><div class="row-actions"><button type="button" class="btn ' + (eventoCerrado ? 'btn-gold' : 'btn-red') + '" id="btnCerrarNoche">' + (eventoCerrado ? '🔓 Volver a abrir las páginas' : '🔒 Terminar la noche y desconectar a todos') + '</button></div></section>' +
       '<section class="card"><div class="card-head"><h2>🧪 Abrir las otras pantallas</h2><p>Para probar desde esta compu: cada botón abre una ventana nueva.</p></div><div class="row-actions" style="flex-wrap:wrap;gap:10px;margin:0">' +
         [['/pantalla', '📽️ Proyector'], ['/jugar', '📱 App de jugador'], ['/jueces', '⚖️ App de jurado'], ['/botonera', '🎡 Botonera del sorteo'], ['/cuatro.html', '🧩 Las 4 juntas']].map(function (x) { return '<a class="btn btn-gold" style="text-decoration:none" href="' + x[0] + '" target="_blank" rel="noopener">' + x[1] + '</a>'; }).join('') +
       '</div></section>' +
@@ -3074,6 +3082,11 @@
     $('tabInicio').querySelectorAll('[data-ronda]').forEach(function (b) { b.onclick = function () { rondaVista = Number(b.dataset.ronda); mostrarTab('vivo'); }; });
     $('btnCartelera').onclick = function () { irA('inicio'); toast('La pantalla muestra la tabla general'); };
     $('btnProyector').onclick = abrirProyector;
+    $('btnCerrarNoche').onclick = function () {
+      var cerrar = !eventoCerrado;
+      if (cerrar && !confirm('¿Terminar la noche? Se desconectan todos los celulares, el jurado, la botonera y el proyector.')) return;
+      socket.emit('cerrarEvento', cerrar, function (r) { if (!r) return; eventoCerrado = r.cerrado; renderInicio(); toast(r.cerrado ? '🔒 Listo: todos desconectados. Solo queda esta consola.' : '🔓 Las páginas vuelven a estar abiertas.'); });
+    };
     $('btnPodio').onclick = function () { irA('fin'); toast('🏆 Podio en pantalla'); };
     $('inSeg').onchange = function () { var n = parseInt(this.value, 10); G.segundos = (n >= 5 && n <= 120) ? n : 15; publicar(); };
     $('btnCarpeta').onclick = function () { $('inCarpeta').click(); };

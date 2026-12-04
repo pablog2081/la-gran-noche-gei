@@ -41,7 +41,7 @@ function leer(nombre) {
 const NUBE_URL = (process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '');
 const NUBE_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || '';
 const NUBE_PREFIJO = 'lgn:';
-const EN_LA_NUBE = ['estado.json', 'contenido.json', 'respaldo.json', 'inscripciones.json', 'publicos.json'];
+const EN_LA_NUBE = ['estado.json', 'contenido.json', 'respaldo.json', 'inscripciones.json', 'publicos.json', 'cerrado.json'];
 async function nube(cmd) {
   const r = await fetch(NUBE_URL, { method: 'POST', headers: { Authorization: 'Bearer ' + NUBE_TOKEN, 'Content-Type': 'application/json' }, body: JSON.stringify(cmd) });
   const d = await r.json().catch(() => ({}));
@@ -69,9 +69,10 @@ async function traerDeLaNube() {
     console.log('  Guardado en la nube: se recuperaron ' + n + ' archivos.');
   } catch (e) { console.log('  No se pudo leer la nube:', e.message); }
 }
-let ultimoEstado, contenido, respaldo, insc;
+let ultimoEstado, contenido, respaldo, insc, cerrado = false;   // cerrado: terminó la noche, solo queda la consola
 function cargarDatos() {
   ultimoEstado = leer('estado.json');   // lo que ven proyector y celulares
+  cerrado = !!(leer('cerrado.json') || {}).cerrado;
   contenido = leer('contenido.json');   // preguntas, desafíos y tesoro (privado)
   respaldo = leer('respaldo.json');     // estado completo de la consola (privado)
   // Inscripción previa (la consola además tiene una copia)
@@ -109,6 +110,8 @@ const server = http.createServer(app);
 const io = new Server(server, { maxHttpBufferSize: 6e6 });
 const pagina = (req, res) => res.sendFile(path.join(__dirname, 'public', 'index.html'));
 
+const PAGINA_GRACIAS = '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>La gran noche de la familia GEI</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0A3D5C;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}img{width:120px}h1{font-size:28px;margin:16px 0 8px}p{font-size:18px;color:#cfe0ec;margin:0}</style></head><body><div><img src="/club-logo-gei.png" alt="Club GEI"><h1>¡Gracias por venir! 💙</h1><p>La gran noche de la familia GEI terminó.<br>Nos vemos la próxima.</p></div></body></html>';
+app.get(['/pantalla', '/jugar', '/jueces', '/botonera', '/cuatro.html', '/inscripcion'], (req, res, next) => { if (!cerrado) return next(); res.set('Cache-Control', 'no-store'); res.send(PAGINA_GRACIAS); });
 app.get(['/', '/pantalla', '/jugar', '/jueces', '/botonera'], pagina);
 // La página de confirmación lleva la vista previa del flyer para cuando se comparte por WhatsApp
 let htmlInscripcion = null;
@@ -262,7 +265,19 @@ function consolaActiva() {
 }
 
 io.on('connection', socket => {
+  if (cerrado) socket.emit('cerrado');
+  // Terminar la noche: se desconectan todos menos la consola (y se puede volver a abrir)
+  socket.on('cerrarEvento', (si, cb) => {
+    if (!socket.data.admin) return;
+    cerrado = !!si; guardar('cerrado.json', { cerrado, t: Date.now() });
+    if (cerrado) {
+      socket.broadcast.emit('cerrado');
+      for (const [, o] of io.sockets.sockets) if (!o.data.admin) setTimeout(() => o.disconnect(true), 1500);
+    }
+    if (typeof cb === 'function') cb({ ok: true, cerrado });
+  });
   socket.on('hola', () => {
+    if (cerrado) return socket.emit('cerrado');
     if (ultimoEstado) socket.emit('estado', ultimoEstado);
     else io.to('consola').emit('pedirEstado'); // el servidor se reinició: que la consola vuelva a mandar el estado
   });
@@ -276,7 +291,7 @@ io.on('connection', socket => {
     socket.data.admin = true;
     socket.join('consola');
     consolaQuePublica = socket.id;
-    cb({ ok: true, contenido, respaldo, spotify: spEstado(), insc });
+    cb({ ok: true, contenido, respaldo, spotify: spEstado(), insc, cerrado });
   });
 
   // Consola → todos
@@ -284,7 +299,7 @@ io.on('connection', socket => {
     if (!socket.data.admin || !v) return;
     ultimoEstado = v;
     consolaQuePublica = socket.id;
-    socket.broadcast.except('consola').emit('estado', v);
+    if (!cerrado) socket.broadcast.except('consola').emit('estado', v);
     guardar('estado.json', v);
   });
   socket.on('contenido', c => { if (socket.data.admin && c) { contenido = c; guardar('contenido.json', c); } });
@@ -293,6 +308,7 @@ io.on('connection', socket => {
   // Celular → consola
   socket.on('accion', (datos, cb) => {
     if (typeof cb !== 'function') return;
+    if (cerrado) return cb({ ok: false, msg: 'La noche terminó. ¡Gracias por venir!' });
     const consola = consolaActiva();
     if (!consola) return cb({ ok: false, msg: 'La consola del conductor no está abierta. Avisale al conductor.' });
     const id = proximoId++;
